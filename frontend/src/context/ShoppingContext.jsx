@@ -11,7 +11,7 @@ const ShoppingContext = createContext(null);
 
 export function ShoppingProvider({ children }) {
   const [items, setItems] = useState([]);
-  const [favorites, setFavorites] = useState(() => new Set());
+  const [favorites] = useState(() => new Set());
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
@@ -67,19 +67,9 @@ export function ShoppingProvider({ children }) {
   const clearCart = useCallback(() => setItems([]), []);
   const recordOrder = useCallback((order) => setLastOrder(order), []);
 
-  const toggleFavorite = useCallback((meal) => {
-    const wasSaved = favorites.has(meal.id);
-    setFavorites((currentFavorites) => {
-      const nextFavorites = new Set(currentFavorites);
-      if (nextFavorites.has(meal.id)) {
-        nextFavorites.delete(meal.id);
-      } else {
-        nextFavorites.add(meal.id);
-      }
-      return nextFavorites;
-    });
-    notify(wasSaved ? `Removed ${meal.name} from favourites` : `${meal.name} saved to favourites`);
-  }, [favorites, notify]);
+  const requestFavoriteAccess = useCallback((meal) => {
+    notify(`Favourites need an account. Demo sign-in cannot save ${meal.name} yet.`);
+  }, [notify]);
 
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
 
@@ -98,7 +88,7 @@ export function ShoppingProvider({ children }) {
         removeItem,
         clearCart,
         recordOrder,
-        toggleFavorite,
+        requestFavoriteAccess,
         notify,
         openCart: () => setCartOpen(true),
         closeCart: () => setCartOpen(false),

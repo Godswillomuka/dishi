@@ -1,4 +1,5 @@
-import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import CartDrawer from "./components/CartDrawer";
 import Footer from "./components/Footer";
 import MealDetailModal from "./components/MealDetailModal";
@@ -17,6 +18,24 @@ import RestaurantDetailPage from "./pages/RestaurantDetailPage";
 import RestaurantsPage from "./pages/RestaurantsPage";
 import "./App.css";
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      if (target) {
+        target.scrollIntoView();
+        return;
+      }
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [pathname, hash]);
+
+  return null;
+}
+
 function AppLayout() {
   return (
     <div className="app-shell">
@@ -33,6 +52,7 @@ function AppLayout() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <ShoppingProvider>
         <Routes>
           <Route element={<AppLayout />}>

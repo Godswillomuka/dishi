@@ -27,8 +27,6 @@ const supportLinks = [
   { name: "FAQs", href: "#faqs" },
   { name: "Partner Restaurant", href: "mailto:hello@dishi.com?subject=Restaurant%20partnership" },
   { name: "Become a Rider", href: "mailto:hello@dishi.com?subject=Rider%20partnership" },
-  { name: "Privacy Policy", href: "#privacy" },
-  { name: "Terms & Conditions", href: "#terms" },
 ];
 
 function Footer() {

@@ -5,7 +5,6 @@ import {
   Bike,
   ChevronLeft,
   ChevronRight,
-  MapPin,
   Search,
   ShoppingBag,
   Star,
@@ -68,6 +67,7 @@ const AVATARS = [
 
 export default function Home() {
   const [email, setEmail] = useState("");
+  const [visibleRestaurantCount, setVisibleRestaurantCount] = useState(3);
 
   return (
     <main className="home-page">
@@ -84,14 +84,6 @@ export default function Home() {
           <p className="hero-text">
             Discover amazing meals from top restaurants in your city. Fast. Fresh. Reliable.
           </p>
-
-          <div className="location-box">
-            <MapPin size={16} color="#65a30d" />
-            <input type="text" placeholder="Enter your delivery location..." aria-label="Delivery location" />
-            <button className="location-search" aria-label="Search location">
-              <Search size={16} />
-            </button>
-          </div>
 
           <div className="social-proof">
             <div className="avatar-stack">
@@ -185,10 +177,19 @@ export default function Home() {
         </div>
 
         <div className="restaurant-grid">
-          {RESTAURANTS.map((restaurant) => (
+          {RESTAURANTS.slice(0, visibleRestaurantCount).map((restaurant) => (
             <RestaurantCard key={restaurant.slug} restaurant={restaurant} />
           ))}
         </div>
+        {visibleRestaurantCount < RESTAURANTS.length && (
+          <button
+            className="restaurant-load-more"
+            type="button"
+            onClick={() => setVisibleRestaurantCount((count) => count + 3)}
+          >
+            Load more restaurants <ArrowRight size={15} />
+          </button>
+        )}
       </section>
 
       {/* ── How Dishi Works ────────────────────── */}

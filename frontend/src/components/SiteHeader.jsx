@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Search, ShoppingBag } from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
 import "./SiteHeader.css";
@@ -14,12 +14,21 @@ const links = [
 
 export default function SiteHeader() {
   const [query, setQuery] = useState("");
+  const location = useLocation();
   const navigate = useNavigate();
   const { itemCount, openCart } = useShopping();
 
+  useEffect(() => {
+    setQuery(new URLSearchParams(location.search).get("q") ?? "");
+  }, [location.pathname, location.search]);
+
   function submitSearch(event) {
     event.preventDefault();
-    navigate(`/menu?q=${encodeURIComponent(query.trim())}`);
+    const destination = location.pathname === "/restaurants" ? "/restaurants" : "/menu";
+    const normalizedQuery = query.trim();
+    navigate(normalizedQuery
+      ? `${destination}?q=${encodeURIComponent(normalizedQuery)}`
+      : destination);
   }
 
   return (
@@ -42,17 +51,19 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        <div className="site-header-actions">
-          <form className="site-search" onSubmit={submitSearch} role="search">
+        <form className="site-search" onSubmit={submitSearch} role="search">
+          <input
+            aria-label="Search meals and restaurants"
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search meals or restaurants"
+            value={query}
+          />
+          <button className="site-search-submit" type="submit" aria-label="Search">
             <Search size={16} aria-hidden="true" />
-            <input
-              aria-label="Search meals and restaurants"
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search meals or restaurants"
-              value={query}
-            />
-          </form>
+          </button>
+        </form>
 
+        <div className="site-header-actions">
           <button
             className="site-cart-button"
             type="button"

@@ -1,17 +1,17 @@
 import { useMemo, useState } from "react";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { SlidersHorizontal } from "lucide-react";
 import { RestaurantCard } from "../components/cards/Cards";
 import { CATEGORIES, RESTAURANTS } from "../data/catalog";
 
 const CUISINES = ["All", ...CATEGORIES.map((category) => category.name)];
-const PAGE_SIZE = 3;
 
 export default function RestaurantsPage() {
-  const [query, setQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.get("q") ?? "";
   const [cuisine, setCuisine] = useState("All");
   const [deliveryTime, setDeliveryTime] = useState("any");
   const [rating, setRating] = useState("any");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const filteredRestaurants = useMemo(() => RESTAURANTS.filter((restaurant) => {
     const matchesQuery = `${restaurant.name} ${restaurant.cuisine}`
@@ -22,7 +22,6 @@ export default function RestaurantsPage() {
     const matchesRating = rating === "any" || restaurant.rating >= Number(rating);
     return matchesQuery && matchesCuisine && matchesTime && matchesRating;
   }), [cuisine, deliveryTime, query, rating]);
-  const visibleRestaurants = filteredRestaurants.slice(0, visibleCount);
 
   return (
     <main className="app-page">
@@ -33,30 +32,13 @@ export default function RestaurantsPage() {
       </section>
 
       <section className="restaurant-filter-panel" aria-label="Filter restaurants">
-        <label className="page-search">
-          <Search size={18} />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setVisibleCount(PAGE_SIZE);
-            }}
-            placeholder="Search restaurants or cuisine"
-            aria-label="Search restaurants"
-          />
-        </label>
-
         <div className="filter-toolbar">
           <div className="filter-pills" aria-label="Cuisine">
             {CUISINES.map((item) => (
               <button
                 className={`filter-pill${cuisine === item ? " selected" : ""}`}
                 key={item}
-                onClick={() => {
-                  setCuisine(item);
-                  setVisibleCount(PAGE_SIZE);
-                }}
+                onClick={() => setCuisine(item)}
                 type="button"
               >
                 {item}
@@ -66,10 +48,7 @@ export default function RestaurantsPage() {
           <label className="select-filter">
             <SlidersHorizontal size={15} />
             <span className="sr-only">Maximum delivery time</span>
-            <select value={deliveryTime} onChange={(event) => {
-              setDeliveryTime(event.target.value);
-              setVisibleCount(PAGE_SIZE);
-            }}>
+            <select value={deliveryTime} onChange={(event) => setDeliveryTime(event.target.value)}>
               <option value="any">Any delivery time</option>
               <option value="20">Under 20 min</option>
               <option value="25">Under 25 min</option>
@@ -78,10 +57,7 @@ export default function RestaurantsPage() {
           </label>
           <label className="select-filter">
             <span className="sr-only">Minimum restaurant rating</span>
-            <select value={rating} onChange={(event) => {
-              setRating(event.target.value);
-              setVisibleCount(PAGE_SIZE);
-            }}>
+            <select value={rating} onChange={(event) => setRating(event.target.value)}>
               <option value="any">Any rating</option>
               <option value="4.5">4.5 and up</option>
               <option value="4.8">4.8 and up</option>
@@ -96,24 +72,11 @@ export default function RestaurantsPage() {
       </div>
 
       {filteredRestaurants.length > 0 ? (
-        <>
-          <div className="restaurant-grid">
-            {visibleRestaurants.map((restaurant) => (
-              <RestaurantCard key={restaurant.slug} restaurant={restaurant} />
-            ))}
-          </div>
-          {visibleCount < filteredRestaurants.length && (
-            <div className="load-more-wrap">
-              <button
-                className="load-more-button"
-                type="button"
-                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-              >
-                Load more restaurants
-              </button>
-            </div>
-          )}
-        </>
+        <div className="restaurant-grid">
+          {filteredRestaurants.map((restaurant) => (
+            <RestaurantCard key={restaurant.slug} restaurant={restaurant} />
+          ))}
+        </div>
       ) : (
         <div className="empty-state">
           <h2>No kitchens found</h2>
@@ -122,11 +85,10 @@ export default function RestaurantsPage() {
             className="button button-outline"
             type="button"
             onClick={() => {
-              setQuery("");
+              setSearchParams({});
               setCuisine("All");
               setDeliveryTime("any");
               setRating("any");
-              setVisibleCount(PAGE_SIZE);
             }}
           >
             Clear filters

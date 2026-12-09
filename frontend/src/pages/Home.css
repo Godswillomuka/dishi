@@ -74,40 +74,6 @@
   line-height: 1.65;
 }
 
-.location-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: 430px;
-  margin-top: 30px;
-  background: #fff;
-  border: 1px solid #ececec;
-  border-radius: 999px;
-  padding: 6px 6px 6px 18px;
-  box-shadow: var(--shadow);
-}
-.location-box input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  font-size: 13px;
-  color: var(--ink);
-}
-.location-box input::placeholder { color: var(--gray-light); }
-.location-search {
-  width: 40px; height: 40px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--green);
-  color: #1a2e05;
-  transition: transform 0.15s;
-}
-.location-search:hover { transform: scale(1.06); }
-
 .social-proof { display: flex; align-items: center; gap: 12px; margin-top: 24px; font-size: 12.5px; font-weight: 600; }
 .avatar-stack { display: flex; }
 .avatar-stack img {
@@ -238,6 +204,22 @@
 
 /* ══════════════ Featured Restaurants ══════════════ */
 .restaurant-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.restaurant-load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 24px auto 0;
+  padding: 10px 17px;
+  border: 1px solid #d9e8c1;
+  border-radius: 999px;
+  background: #fff;
+  color: #4d7c0f;
+  font-size: 12px;
+  font-weight: 800;
+  transition: background .15s ease, transform .15s ease;
+}
+.restaurant-load-more:hover { transform: translateY(-1px); background: #f7fee7; }
 
 /* ══════════════ How Dishi Works ══════════════ */
 .how-section { padding-top: 44px; }
@@ -475,9 +457,6 @@
   .hero-badge { gap: 5px; padding: 5px 9px; font-size: 9px; }
   .hero-title { margin: 6px 0 5px; font-size: clamp(29px, 4.2vw, 38px); line-height: 1; letter-spacing: -1.5px; }
   .hero-text { font-size: 9px; line-height: 1.25; }
-  .location-box { margin-top: 9px; padding: 2px 2px 2px 9px; gap: 5px; }
-  .location-box input { font-size: 10px; }
-  .location-search { width: 26px; height: 26px; }
   .social-proof { gap: 6px; margin-top: 6px; font-size: 8px; }
   .avatar-stack img { width: 18px; height: 18px; margin-left: -6px; }
   .hero-visual { min-height: 190px; transform: translateX(-14px); }
