@@ -57,12 +57,3 @@ img {
   width: 100%;
   object-fit: cover;
 }
-
-.container {
-  width: min(1160px, 90%);
-  margin: 0 auto;
-}
-
-.section {
-  padding: 85px 0;
-}

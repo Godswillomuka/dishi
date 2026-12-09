@@ -71,7 +71,7 @@ const RESTAURANTS = [
     time: "20–30 min",
     logo: "🍔",
     logoBg: "#161616",
-    image: "https://images.unsplash.com/photo-1555396273-3f1be1f1a4e4?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80",
   },
   {
     name: "Pizza Corner",
@@ -81,7 +81,7 @@ const RESTAURANTS = [
     time: "25–35 min",
     logo: "🍕",
     logoBg: "#7f1d1d",
-    image: "https://images.unsplash.com/photo-1513104890138-7c74964603b7?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
   },
   {
     name: "Green Kitchen",
@@ -100,6 +100,7 @@ const STEPS = [
     num: 1,
     color: "#84cc16",
     icon: <Search size={22} strokeWidth={2} />,
+    image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=85",
     title: "Find your food",
     text: "Explore restaurants and browse delicious meals.",
   },
@@ -107,6 +108,7 @@ const STEPS = [
     num: 2,
     color: "#ec4899",
     icon: <ShoppingBag size={22} strokeWidth={2} />,
+    image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=85",
     title: "Place your order",
     text: "Add to cart and checkout securely.",
   },
@@ -114,6 +116,7 @@ const STEPS = [
     num: 3,
     color: "#f97316",
     icon: <Bike size={22} strokeWidth={2} />,
+    image: "https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=700&q=85",
     title: "Enjoy delivery",
     text: "Sit back and enjoy your food.",
   },
@@ -149,7 +152,6 @@ export default function Home() {
 
   return (
     <main className="home-page">
-      {/* ── Navbar ─────────────────────────────── */}
       <header className="navbar">
         <a className="brand" href="#home">
           Dishi<span>.</span>
@@ -179,10 +181,10 @@ export default function Home() {
         </div>
       </header>
 
-      {/* ── Hero ───────────────────────────────── */}
+     
       <section className="hero" id="home">
         <div className="hero-copy">
-          <span className="hero-badge">🛵 Fast Delivery Across Kenya &amp; Beyond</span>
+          {/* <span className="hero-badge">🛵 Fast Delivery Across Kenya &amp; Beyond</span> */}
 
           <h1 className="hero-title">
             Delicious Food.
@@ -359,11 +361,22 @@ export default function Home() {
           <div className="steps">
             {STEPS.map((step, i) => (
               <div className="step" key={step.num}>
-                <span className="step-num" style={{ background: step.color }}>{step.num}</span>
-                <span className="step-icon">{step.icon}</span>
-                <h4>{step.title}</h4>
-                <p>{step.text}</p>
-                {i < STEPS.length - 1 && <span className="step-arrow"><ArrowRight size={18} /></span>}
+                <div className="step-image">
+                  <img src={step.image} alt="" />
+                  <span className="step-num" style={{ background: step.color }}>{step.num}</span>
+                </div>
+                <div className="step-content">
+                  <span className="step-icon">{step.icon}</span>
+                  <div>
+                    <h4>{step.title}</h4>
+                    <p>{step.text}</p>
+                  </div>
+                </div>
+                {i < STEPS.length - 1 && (
+                  <span className="step-arrow" aria-hidden="true">
+                    <ChevronRight size={18} />
+                  </span>
+                )}
               </div>
             ))}
           </div>
@@ -404,8 +417,10 @@ export default function Home() {
       {/* ── Newsletter ─────────────────────────── */}
       <section className="newsletter">
         <div className="newsletter-copy">
+          <span className="newsletter-eyebrow">A little something delicious</span>
           <h3>Stay in the loop!</h3>
           <p>Get exclusive deals, new restaurant alerts and more.</p>
+          <span className="newsletter-note">Fresh updates, no spam. Unsubscribe anytime.</span>
         </div>
 
         <form
@@ -432,54 +447,6 @@ export default function Home() {
         />
       </section>
 
-      {/* ── Footer ─────────────────────────────── */}
-      <footer className="footer" id="contact">
-        <div className="footer-grid">
-          <div className="footer-brand">
-            <a className="brand" href="#home">Dishi<span>.</span></a>
-            <p>Good Food. Great Mood.</p>
-            <div className="socials">
-              <a href="#home" aria-label="Twitter">T</a>
-              <a href="#home" aria-label="Instagram">I</a>
-              <a href="#home" aria-label="Facebook">f</a>
-              <a href="#home" aria-label="YouTube">▶</a>
-            </div>
-          </div>
-
-          <div>
-            <h5>Quick Links</h5>
-            {["Home", "Restaurants", "Menu", "About", "Contact"].map((l) => (
-              <a key={l} href={`#${l.toLowerCase()}`}>{l}</a>
-            ))}
-          </div>
-
-          <div>
-            <h5>Support</h5>
-            {["Help Center", "Track Order", "FAQs", "Terms of Service"].map((l) => (
-              <a key={l} href="#contact">{l}</a>
-            ))}
-          </div>
-
-          <div>
-            <h5>Download Our App</h5>
-            <div className="app-badges">
-              <button className="app-badge" type="button">
-                <span>▶</span>
-                <div><small>Get it on</small><strong>Google Play</strong></div>
-              </button>
-              <button className="app-badge" type="button">
-                <span></span>
-                <div><small>Download on the</small><strong>App Store</strong></div>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="footer-bottom">
-          <span>© 2025 Dishi. All rights reserved.</span>
-          <span>Made with love for food lovers.</span>
-        </div>
-      </footer>
     </main>
   );
 }
