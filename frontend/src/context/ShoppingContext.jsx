@@ -12,6 +12,35 @@ const DEMO_SESSION_KEY = "dishi-demo-session";
 const DEMO_REVIEWS_KEY = "dishi-demo-reviews";
 const ORDER_STATUS_FLOW = ["confirmed", "preparing", "picked-up", "delivered"];
 const ORDER_STATUS_INTERVAL = 14_000;
+const STORAGE_WARNING = "Some saved Dishi data on this device could not be read. The page loaded, but affected account or review data may be unavailable.";
+
+function readDemoStorage(key) {
+  try {
+    return { value: window.localStorage.getItem(key), warning: "" };
+  } catch (error) {
+    console.error(`Unable to access saved Dishi data (${key}).`, error);
+    return { value: null, warning: STORAGE_WARNING };
+  }
+}
+
+function parseDemoStorage(key, fallback, isValid) {
+  const stored = readDemoStorage(key);
+  if (stored.warning) return { value: fallback, warning: stored.warning };
+  if (!stored.value) return { value: fallback, warning: "" };
+
+  let value;
+  try {
+    value = JSON.parse(stored.value);
+  } catch (error) {
+    console.error(`Unable to parse saved Dishi data (${key}).`, error);
+    return { value: fallback, warning: STORAGE_WARNING };
+  }
+  if (!isValid(value)) {
+    console.error(`Saved Dishi data (${key}) has an unexpected format.`);
+    return { value: fallback, warning: STORAGE_WARNING };
+  }
+  return { value, warning: "" };
+}
 
 function normalizeCountryCode(value = "") {
   const digits = value.replace(/\D/g, "");
@@ -37,36 +66,88 @@ function getAccountPhone(account) {
 }
 
 function loadDemoAccounts() {
-  const savedAccounts = window.localStorage.getItem(DEMO_ACCOUNTS_KEY);
-  if (!savedAccounts) return {};
-
-  const parsedAccounts = JSON.parse(savedAccounts);
-  return Object.fromEntries(
-    Object.entries(parsedAccounts).map(([identity, account]) => [
-      identity,
-      {
-        ...account,
-        username: account.username || account.displayName || "Dishi member",
-        emailVerified: account.emailVerified ?? true,
-        phoneCountryCode: account.phoneCountryCode ?? "+254",
-        phoneNumber: normalizePhoneNumber(account.phoneNumber ?? ""),
-        avatar: account.avatar ?? "",
-        walletTransactions: account.walletTransactions ?? [],
-        orders: Array.isArray(account?.orders) ? account.orders : [],
-        notifications: account.notifications ?? [],
-        notificationsReadAt: account.notificationsReadAt ?? null,
-        reviewedOrderIds: account.reviewedOrderIds ?? [],
-      },
-    ]),
+  const stored = parseDemoStorage(
+    DEMO_ACCOUNTS_KEY,
+    {},
+    (value) => value && typeof value === "object" && !Array.isArray(value),
   );
+  let invalidAccountFound = false;
+  const accounts = Object.fromEntries(
+    Object.entries(stored.value).flatMap(([identity, account]) => {
+      if (!account || typeof account !== "object" || Array.isArray(account)) {
+        invalidAccountFound = true;
+        return [];
+      }
+
+      const username = typeof account.username === "string" && account.username
+        ? account.username
+        : typeof account.displayName === "string" && account.displayName
+          ? account.displayName
+          : "Dishi member";
+      const orders = Array.isArray(account.orders)
+        ? account.orders.filter((order) => order && typeof order === "object"
+          && !Array.isArray(order) && Array.isArray(order.items))
+        : [];
+      const notifications = Array.isArray(account.notifications)
+        ? account.notifications.filter((notification) => notification
+          && typeof notification === "object" && !Array.isArray(notification))
+        : [];
+
+      return [[identity, {
+        ...account,
+        username,
+        emailVerified: account.emailVerified ?? true,
+        phoneCountryCode: typeof account.phoneCountryCode === "string"
+          ? account.phoneCountryCode
+          : "+254",
+        phoneNumber: normalizePhoneNumber(
+          typeof account.phoneNumber === "string" ? account.phoneNumber : "",
+        ),
+        avatar: typeof account.avatar === "string" ? account.avatar : "",
+        walletBalance: Number.isFinite(account.walletBalance) ? account.walletBalance : 0,
+        walletTransactions: Array.isArray(account.walletTransactions)
+          ? account.walletTransactions.filter((transaction) => transaction
+            && typeof transaction === "object" && !Array.isArray(transaction))
+          : [],
+        orders,
+        notifications,
+        notificationsReadAt: typeof account.notificationsReadAt === "string"
+          ? account.notificationsReadAt
+          : null,
+        reviewedOrderIds: Array.isArray(account.reviewedOrderIds)
+          ? account.reviewedOrderIds
+          : [],
+      }]];
+    }),
+  );
+
+  if (invalidAccountFound) {
+    console.error("One or more saved Dishi accounts had an unexpected format.");
+  }
+  return {
+    accounts,
+    warning: stored.warning || (invalidAccountFound ? STORAGE_WARNING : ""),
+    loadFailed: Boolean(stored.warning || invalidAccountFound),
+  };
 }
 
 function loadDemoState() {
-  const accounts = loadDemoAccounts();
-  const savedIdentity = window.localStorage.getItem(DEMO_SESSION_KEY) ?? "";
+  const accountResult = loadDemoAccounts();
+  const reviewsResult = loadDemoReviews();
+  const sessionResult = readDemoStorage(DEMO_SESSION_KEY);
+  const savedIdentity = sessionResult.value ?? "";
   return {
-    accounts,
-    activeIdentity: accounts[savedIdentity] ? savedIdentity : "",
+    accounts: accountResult.accounts,
+    reviews: reviewsResult.reviews,
+    activeIdentity: accountResult.accounts[savedIdentity] ? savedIdentity : "",
+    accountLoadFailed: accountResult.loadFailed,
+    reviewsLoadFailed: Boolean(reviewsResult.warning),
+    sessionLoadFailed: Boolean(sessionResult.warning),
+    storageWarning: [
+      accountResult.warning,
+      reviewsResult.warning,
+      sessionResult.warning,
+    ].filter(Boolean).join(" "),
   };
 }
 
@@ -75,8 +156,12 @@ function persistDemoAccounts(accounts) {
 }
 
 function loadDemoReviews() {
-  const savedReviews = window.localStorage.getItem(DEMO_REVIEWS_KEY);
-  return savedReviews ? JSON.parse(savedReviews) : [];
+  const stored = parseDemoStorage(
+    DEMO_REVIEWS_KEY,
+    [],
+    Array.isArray,
+  );
+  return { reviews: stored.value, warning: stored.warning };
 }
 
 function withNotification(account, message) {
@@ -100,12 +185,14 @@ export function ShoppingProvider({ children }) {
   const [initialDemoState] = useState(loadDemoState);
   const [items, setItems] = useState([]);
   const [accounts, setAccounts] = useState(initialDemoState.accounts);
-  const [reviews, setReviews] = useState(loadDemoReviews);
+  const accountsRef = useRef(initialDemoState.accounts);
+  const [reviews, setReviews] = useState(initialDemoState.reviews);
+  const reviewsLoadFailed = useRef(initialDemoState.reviewsLoadFailed);
   const [activeIdentity, setActiveIdentity] = useState(initialDemoState.activeIdentity);
   const [favorites] = useState(() => new Set());
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
-  const [toastMessage, setToastMessage] = useState("");
+  const [toastMessage, setToastMessage] = useState(initialDemoState.storageWarning);
   const [lastOrder, setLastOrder] = useState(null);
   const toastTimer = useRef(null);
   const account = accounts[activeIdentity] ?? null;
@@ -116,6 +203,18 @@ export function ShoppingProvider({ children }) {
       || new Date(notification.createdAt) > new Date(account.notificationsReadAt),
     ).length
     : 0;
+  const updateAccounts = useCallback((updater) => {
+    const currentAccounts = accountsRef.current;
+    const nextAccounts = typeof updater === "function"
+      ? updater(currentAccounts)
+      : updater;
+    if (nextAccounts === currentAccounts) return currentAccounts;
+
+    persistDemoAccounts(nextAccounts);
+    accountsRef.current = nextAccounts;
+    setAccounts(nextAccounts);
+    return nextAccounts;
+  }, []);
 
   useEffect(() => {
     const timers = [];
@@ -129,7 +228,7 @@ export function ShoppingProvider({ children }) {
         const statusUpdatedAt = Date.parse(order.statusUpdatedAt ?? order.placedAt);
         const delay = Math.max(0, statusUpdatedAt + ORDER_STATUS_INTERVAL - Date.now());
         const timer = window.setTimeout(() => {
-          setAccounts((currentAccounts) => {
+          updateAccounts((currentAccounts) => {
             const currentAccount = currentAccounts[identity];
             const currentOrder = currentAccount?.orders.find((savedOrder) => savedOrder.id === order.id);
             if (!currentAccount || !currentOrder) return currentAccounts;
@@ -166,7 +265,7 @@ export function ShoppingProvider({ children }) {
     });
 
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [accounts]);
+  }, [accounts, updateAccounts]);
 
   const notify = useCallback((message) => {
     setToastMessage(message);
@@ -177,16 +276,23 @@ export function ShoppingProvider({ children }) {
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
-    persistDemoAccounts(accounts);
-  }, [accounts]);
-
-  useEffect(() => {
+    if (reviewsLoadFailed.current) return;
     window.localStorage.setItem(DEMO_REVIEWS_KEY, JSON.stringify(reviews));
   }, [reviews]);
 
   useEffect(() => {
-    if (!activeIdentity) window.localStorage.removeItem(DEMO_SESSION_KEY);
-  }, [activeIdentity]);
+    if (!activeIdentity && !initialDemoState.accountLoadFailed && !initialDemoState.sessionLoadFailed) {
+      window.localStorage.removeItem(DEMO_SESSION_KEY);
+    }
+  }, [activeIdentity, initialDemoState.accountLoadFailed, initialDemoState.sessionLoadFailed]);
+
+  useEffect(() => {
+    if (!initialDemoState.storageWarning) return undefined;
+    const timer = window.setTimeout(() => {
+      setToastMessage((message) => message === initialDemoState.storageWarning ? "" : message);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [initialDemoState.storageWarning]);
 
   const setActiveSession = useCallback((identity) => {
     if (identity) {
@@ -198,6 +304,7 @@ export function ShoppingProvider({ children }) {
   }, []);
 
   const createDemoAccount = useCallback((identity, username, phoneCountryCode, phoneNumber) => {
+    const currentAccounts = accountsRef.current;
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
     const normalizedUsername = username.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentity)) {
@@ -210,15 +317,15 @@ export function ShoppingProvider({ children }) {
     if (!phoneNumber.trim() || normalizedPhone === null) {
       return { success: false, reason: "invalid-phone" };
     }
-    if (accounts[normalizedIdentity]) {
+    if (currentAccounts[normalizedIdentity]) {
       return { success: false, reason: "email-taken" };
     }
-    if (Object.values(accounts).some(
+    if (Object.values(currentAccounts).some(
       (savedAccount) => savedAccount.username.toLowerCase() === normalizedUsername.toLowerCase(),
     )) {
       return { success: false, reason: "username-taken" };
     }
-    if (Object.values(accounts).some(
+    if (Object.values(currentAccounts).some(
       (savedAccount) => getAccountPhone(savedAccount) === normalizedPhone,
     )) {
       return { success: false, reason: "phone-taken" };
@@ -240,37 +347,37 @@ export function ShoppingProvider({ children }) {
       reviewedOrderIds: [],
     }, "Welcome to Dishi. Verify your email to unlock ordering.");
     const nextAccounts = {
-      ...accounts,
+      ...currentAccounts,
       [normalizedIdentity]: newAccount,
     };
-    persistDemoAccounts(nextAccounts);
-    setAccounts(nextAccounts);
+    updateAccounts(nextAccounts);
     setActiveSession(normalizedIdentity);
     return { success: true };
-  }, [accounts, setActiveSession]);
+  }, [setActiveSession, updateAccounts]);
 
   const signInDemoAccount = useCallback((identity, phoneCountryCode, phoneNumber) => {
+    const currentAccounts = accountsRef.current;
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
     const normalizedPhone = getNormalizedPhone(phoneCountryCode, phoneNumber);
-    const matchedIdentity = accounts[normalizedIdentity]
+    const matchedIdentity = currentAccounts[normalizedIdentity]
       ? normalizedIdentity
       : normalizedPhone && normalizedPhone !== null
-        ? Object.entries(accounts).find(([, savedAccount]) =>
+        ? Object.entries(currentAccounts).find(([, savedAccount]) =>
           getAccountPhone(savedAccount) === normalizedPhone,
         )?.[0]
         : "";
     if (!matchedIdentity) return false;
-    setAccounts((currentAccounts) => {
-      const currentAccount = currentAccounts[matchedIdentity];
-      if (!currentAccount) return currentAccounts;
+    updateAccounts((latestAccounts) => {
+      const currentAccount = latestAccounts[matchedIdentity];
+      if (!currentAccount) return latestAccounts;
       return {
-        ...currentAccounts,
+        ...latestAccounts,
         [matchedIdentity]: withNotification(currentAccount, "You signed in to your Dishi account."),
       };
     });
     setActiveSession(matchedIdentity);
     return true;
-  }, [accounts, setActiveSession]);
+  }, [setActiveSession, updateAccounts]);
 
   const signOutDemoAccount = useCallback(() => setActiveSession(""), [setActiveSession]);
 
@@ -281,7 +388,9 @@ export function ShoppingProvider({ children }) {
     phoneNumber,
     avatar,
   }) => {
-    if (!account) return { success: false, reason: "not-signed-in" };
+    const currentAccounts = accountsRef.current;
+    const currentAccount = currentAccounts[activeIdentity];
+    if (!currentAccount) return { success: false, reason: "not-signed-in" };
 
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
     const normalizedUsername = username.trim();
@@ -295,16 +404,16 @@ export function ShoppingProvider({ children }) {
     if (!phoneNumber.trim() || normalizedPhone === null) {
       return { success: false, reason: "invalid-phone" };
     }
-    if (Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
+    if (Object.entries(currentAccounts).some(([savedIdentity, savedAccount]) =>
       savedIdentity !== activeIdentity
       && savedAccount.username.toLowerCase() === normalizedUsername.toLowerCase(),
     )) {
       return { success: false, reason: "username-taken" };
     }
-    if (normalizedIdentity !== activeIdentity && accounts[normalizedIdentity]) {
+    if (normalizedIdentity !== activeIdentity && currentAccounts[normalizedIdentity]) {
       return { success: false, reason: "email-taken" };
     }
-    if (Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
+    if (Object.entries(currentAccounts).some(([savedIdentity, savedAccount]) =>
       savedIdentity !== activeIdentity && getAccountPhone(savedAccount) === normalizedPhone,
     )) {
       return { success: false, reason: "phone-taken" };
@@ -312,7 +421,7 @@ export function ShoppingProvider({ children }) {
 
     const emailChangeRequested = normalizedIdentity !== activeIdentity;
     const updatedAccount = withNotification({
-      ...account,
+      ...currentAccount,
       username: normalizedUsername,
       displayName: normalizedUsername,
       phoneCountryCode: normalizeCountryCode(phoneCountryCode) ?? "+254",
@@ -324,73 +433,92 @@ export function ShoppingProvider({ children }) {
       : "Your profile details were updated.");
 
     const nextAccounts = {
-      ...accounts,
+      ...currentAccounts,
       [activeIdentity]: updatedAccount,
     };
-    persistDemoAccounts(nextAccounts);
-    setAccounts(nextAccounts);
+    updateAccounts(nextAccounts);
     return { success: true, emailChangeRequested };
-  }, [account, accounts, activeIdentity]);
+  }, [activeIdentity, updateAccounts]);
 
   const hasDemoAccountForEmail = useCallback((identity) => {
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
-    return Boolean(accounts[normalizedIdentity]);
-  }, [accounts]);
+    return Boolean(accountsRef.current[normalizedIdentity]);
+  }, []);
 
   const verifyDemoEmail = useCallback(() => {
-    if (!account || account.emailVerified) return false;
+    const currentAccounts = accountsRef.current;
+    const currentAccount = currentAccounts[activeIdentity];
+    if (!currentAccount || currentAccount.emailVerified) return false;
     const nextAccounts = {
-      ...accounts,
+      ...currentAccounts,
       [activeIdentity]: withNotification({
-        ...account,
+        ...currentAccount,
         emailVerified: true,
       }, "Your email was marked verified in this demo."),
     };
-    persistDemoAccounts(nextAccounts);
-    setAccounts(nextAccounts);
+    updateAccounts(nextAccounts);
     return true;
-  }, [account, accounts, activeIdentity]);
+  }, [activeIdentity, updateAccounts]);
 
   const confirmDemoEmailChange = useCallback(() => {
-    if (!account?.pendingIdentity || accounts[account.pendingIdentity]) return false;
+    const currentAccounts = accountsRef.current;
+    const currentAccount = currentAccounts[activeIdentity];
+    if (!currentAccount?.pendingIdentity || currentAccounts[currentAccount.pendingIdentity]) {
+      return false;
+    }
 
-    const nextIdentity = account.pendingIdentity;
-    const { pendingIdentity, ...savedAccount } = account;
+    const nextIdentity = currentAccount.pendingIdentity;
+    const { pendingIdentity, ...savedAccount } = currentAccount;
     const updatedAccount = withNotification({
       ...savedAccount,
       identity: pendingIdentity,
       emailVerified: true,
     }, "Your email address was changed in this demo.");
-    const nextAccounts = { ...accounts };
+    const nextAccounts = { ...currentAccounts };
     delete nextAccounts[activeIdentity];
     nextAccounts[pendingIdentity] = updatedAccount;
-    persistDemoAccounts(nextAccounts);
-    setAccounts(nextAccounts);
+    updateAccounts(nextAccounts);
     setActiveSession(nextIdentity);
     return true;
-  }, [account, accounts, activeIdentity, setActiveSession]);
+  }, [activeIdentity, setActiveSession, updateAccounts]);
 
   const markNotificationsRead = useCallback(() => {
-    if (!account || unreadNotifications === 0) return;
-    setAccounts((currentAccounts) => ({
-      ...currentAccounts,
-      [activeIdentity]: {
-        ...currentAccounts[activeIdentity],
-        notificationsReadAt: new Date().toISOString(),
-      },
-    }));
-  }, [account, activeIdentity, unreadNotifications]);
+    const currentAccount = accountsRef.current[activeIdentity];
+    if (!currentAccount) return;
+    const readAt = currentAccount.notificationsReadAt
+      ? Date.parse(currentAccount.notificationsReadAt)
+      : 0;
+    const hasUnreadNotifications = currentAccount.notifications.some((notification) =>
+      !readAt || Date.parse(notification.createdAt) > readAt,
+    );
+    if (!hasUnreadNotifications) return;
+
+    updateAccounts((currentAccounts) => {
+      const latestAccount = currentAccounts[activeIdentity];
+      if (!latestAccount) return currentAccounts;
+      return {
+        ...currentAccounts,
+        [activeIdentity]: {
+          ...latestAccount,
+          notificationsReadAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, [activeIdentity, updateAccounts]);
 
   const addWalletFunds = useCallback((amount) => {
-    if (!account || !Number.isFinite(amount) || amount <= 0) return false;
-    setAccounts((currentAccounts) => {
-      const currentAccount = currentAccounts[activeIdentity];
-      if (!currentAccount) return currentAccounts;
+    if (!Number.isFinite(amount) || amount <= 0) return false;
+    const currentAccount = accountsRef.current[activeIdentity];
+    if (!currentAccount) return false;
+
+    updateAccounts((currentAccounts) => {
+      const latestAccount = currentAccounts[activeIdentity];
+      if (!latestAccount) return currentAccounts;
       return {
         ...currentAccounts,
         [activeIdentity]: withNotification({
-          ...currentAccount,
-          walletBalance: currentAccount.walletBalance + amount,
+          ...latestAccount,
+          walletBalance: latestAccount.walletBalance + amount,
           walletTransactions: [
             {
               id: `wallet-${Date.now()}`,
@@ -399,21 +527,21 @@ export function ShoppingProvider({ children }) {
               description: "Demo wallet top-up",
               createdAt: new Date().toISOString(),
             },
-            ...currentAccount.walletTransactions,
+            ...latestAccount.walletTransactions,
           ],
         }, `Demo wallet topped up by KSh ${amount.toLocaleString()}.`),
       };
     });
     return true;
-  }, [account, activeIdentity]);
+  }, [activeIdentity, updateAccounts]);
 
   const debitWallet = useCallback((amount, reference) => {
-    if (!account || !Number.isFinite(amount) || amount <= 0) {
+    if (!Number.isFinite(amount) || amount <= 0) {
       return false;
     }
-    const storedAccount = loadDemoAccounts()[activeIdentity];
-    const currentAccount = storedAccount ?? account;
-    if (currentAccount.walletBalance < amount) return false;
+    const currentAccounts = accountsRef.current;
+    const currentAccount = currentAccounts[activeIdentity];
+    if (!currentAccount || currentAccount.walletBalance < amount) return false;
 
     const updatedAccount = withNotification({
       ...currentAccount,
@@ -430,13 +558,12 @@ export function ShoppingProvider({ children }) {
       ],
     }, `Wallet payment of KSh ${amount.toLocaleString()} recorded in this demo.`);
     const nextAccounts = {
-      ...accounts,
+      ...currentAccounts,
       [activeIdentity]: updatedAccount,
     };
-    persistDemoAccounts(nextAccounts);
-    setAccounts(nextAccounts);
+    updateAccounts(nextAccounts);
     return true;
-  }, [account, accounts, activeIdentity]);
+  }, [activeIdentity, updateAccounts]);
 
   const addItem = useCallback((meal, customizations = {}) => {
     const extras = customizations.extras ?? [];
@@ -499,8 +626,9 @@ export function ShoppingProvider({ children }) {
       avatar: account.avatar || "/profile-avatar.svg",
       createdAt: new Date().toISOString(),
     };
+    reviewsLoadFailed.current = false;
     setReviews((currentReviews) => [review, ...currentReviews].slice(0, 100));
-    setAccounts((currentAccounts) => {
+    updateAccounts((currentAccounts) => {
       const currentAccount = currentAccounts[activeIdentity];
       if (!currentAccount) return currentAccounts;
       return {
@@ -512,11 +640,11 @@ export function ShoppingProvider({ children }) {
       };
     });
     return { success: true };
-  }, [account, activeIdentity]);
+  }, [account, activeIdentity, updateAccounts]);
 
   const dismissOrderReview = useCallback((orderId) => {
-    if (!account) return;
-    setAccounts((currentAccounts) => {
+    if (!accountsRef.current[activeIdentity]) return;
+    updateAccounts((currentAccounts) => {
       const currentAccount = currentAccounts[activeIdentity];
       if (!currentAccount) return currentAccounts;
       return {
@@ -529,11 +657,11 @@ export function ShoppingProvider({ children }) {
         },
       };
     });
-  }, [account, activeIdentity]);
+  }, [activeIdentity, updateAccounts]);
 
   const recordOrder = useCallback((order) => {
-    const storedAccount = loadDemoAccounts()[activeIdentity];
-    const currentAccount = storedAccount ?? accounts[activeIdentity];
+    const currentAccounts = accountsRef.current;
+    const currentAccount = currentAccounts[activeIdentity];
     if (!currentAccount) return null;
 
     const trackedOrder = {
@@ -562,18 +690,17 @@ export function ShoppingProvider({ children }) {
       statusUpdatedAt: trackedOrder.statusUpdatedAt,
     };
     const nextAccounts = {
-      ...accounts,
+      ...currentAccounts,
       [activeIdentity]: withNotification({
         ...currentAccount,
         orders: [historyOrder, ...currentAccount.orders],
       }, `Order ${order.id} was placed.`),
     };
-    persistDemoAccounts(nextAccounts);
+    updateAccounts(nextAccounts);
     window.localStorage.setItem(DEMO_SESSION_KEY, activeIdentity);
-    setAccounts(nextAccounts);
     setLastOrder(trackedOrder);
     return trackedOrder;
-  }, [accounts, activeIdentity]);
+  }, [activeIdentity, updateAccounts]);
 
   const requestFavoriteAccess = useCallback((meal) => {
     notify(`Favourites need an account. Demo sign-in cannot save ${meal.name} yet.`);

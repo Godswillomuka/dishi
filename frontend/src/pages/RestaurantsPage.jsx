@@ -87,9 +87,9 @@ export default function RestaurantsPage() {
             <button
               className="button button-outline restaurant-load-more"
               type="button"
-              onClick={() => setVisibleCount((count) => Math.min(count + 3, filteredRestaurants.length))}
+              onClick={() => setVisibleCount(filteredRestaurants.length)}
             >
-              Show {Math.min(3, filteredRestaurants.length - visibleCount)} more restaurants
+              Load more restaurants
             </button>
           )}
         </>
