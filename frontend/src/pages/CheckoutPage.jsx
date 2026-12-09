@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, MapPin, Wallet } from "lucide-react";
 import { useShopping } from "../context/useShopping";
@@ -6,6 +6,10 @@ import { formatCurrency } from "../utils/formatCurrency";
 
 function itemPrice(item) {
   return item.meal.price + item.extras.reduce((total, extra) => total + extra.price, 0);
+}
+
+function createOrderId() {
+  return `DSH-${Date.now().toString().slice(-6)}`;
 }
 
 export default function CheckoutPage() {
@@ -33,22 +37,9 @@ export default function CheckoutPage() {
   const deliveryFee = subtotal === 0 || subtotal >= 1500 ? 0 : 150;
   const total = subtotal + deliveryFee;
   const canPayWithWallet = walletBalance >= total;
-  const selectedPayment = payment || (walletBalance > 0 && canPayWithWallet ? "wallet" : "card");
-
-  useEffect(() => {
-    if (payment === "wallet" && (!walletBalance || walletBalance < total)) {
-      setPayment("");
-    }
-  }, [payment, total, walletBalance]);
-
-  useEffect(() => {
-    if (selectedPayment !== "card") {
-      setCardholder("");
-      setCardNumber("");
-      setCardExpiry("");
-      setCardSecurityCode("");
-    }
-  }, [selectedPayment]);
+  const selectedPayment = payment === "wallet" && !canPayWithWallet
+    ? "card"
+    : payment || (walletBalance > 0 && canPayWithWallet ? "wallet" : "card");
 
   const paymentOptions = [
     ...(walletBalance > 0
@@ -86,7 +77,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    const orderId = `DSH-${Date.now().toString().slice(-6)}`;
+    const orderId = createOrderId();
     if (selectedPayment === "wallet" && !debitWallet(total, `Order ${orderId}`)) {
       notify("Your wallet balance is too low. Choose card or cash, or add demo funds in My Account.");
       return;
@@ -104,6 +95,12 @@ export default function CheckoutPage() {
       placedAt: new Date().toISOString(),
     };
     const trackedOrder = recordOrder(order);
+    if (!trackedOrder) {
+      notify("Your account is no longer available. Log in again to place this order.");
+      navigate("/login", { state: { from: { pathname: "/checkout" } } });
+      return;
+    }
+
     clearCart();
     navigate(`/orders/${orderId}`, { state: { order: trackedOrder } });
   }
@@ -182,7 +179,15 @@ export default function CheckoutPage() {
                     checked={selectedPayment === option.id}
                     disabled={option.disabled}
                     name="payment"
-                    onChange={() => setPayment(option.id)}
+                    onChange={() => {
+                      setPayment(option.id);
+                      if (option.id !== "card") {
+                        setCardholder("");
+                        setCardNumber("");
+                        setCardExpiry("");
+                        setCardSecurityCode("");
+                      }
+                    }}
                     type="radio"
                     value={option.id}
                   />
@@ -202,7 +207,7 @@ export default function CheckoutPage() {
             {selectedPayment === "card" && (
               <div className="card-payment-fields">
                 <label className="form-field">
-                  Test cardholder name
+                cardholder name
                   <input
                     autoComplete="off"
                     maxLength={60}
@@ -212,7 +217,7 @@ export default function CheckoutPage() {
                   />
                 </label>
                 <label className="form-field">
-                  Test card number
+                card number
                   <input
                     autoComplete="off"
                     inputMode="numeric"

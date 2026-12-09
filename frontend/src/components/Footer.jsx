@@ -123,7 +123,7 @@ function Footer() {
 
             <div className="footer-contact-item">
               <MapPin />
-              <span>Kenya & Beyond</span>
+              <span>254 Kenya</span>
             </div>
           </div>
 

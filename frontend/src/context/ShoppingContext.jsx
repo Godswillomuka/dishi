@@ -61,6 +61,19 @@ function loadDemoAccounts() {
   );
 }
 
+function loadDemoState() {
+  const accounts = loadDemoAccounts();
+  const savedIdentity = window.localStorage.getItem(DEMO_SESSION_KEY) ?? "";
+  return {
+    accounts,
+    activeIdentity: accounts[savedIdentity] ? savedIdentity : "",
+  };
+}
+
+function persistDemoAccounts(accounts) {
+  window.localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
 function loadDemoReviews() {
   const savedReviews = window.localStorage.getItem(DEMO_REVIEWS_KEY);
   return savedReviews ? JSON.parse(savedReviews) : [];
@@ -84,13 +97,11 @@ function withNotification(account, message) {
 }
 
 export function ShoppingProvider({ children }) {
+  const [initialDemoState] = useState(loadDemoState);
   const [items, setItems] = useState([]);
-  const [accounts, setAccounts] = useState(loadDemoAccounts);
+  const [accounts, setAccounts] = useState(initialDemoState.accounts);
   const [reviews, setReviews] = useState(loadDemoReviews);
-  const [activeIdentity, setActiveIdentity] = useState(() => {
-    const savedIdentity = window.localStorage.getItem(DEMO_SESSION_KEY) ?? "";
-    return accounts[savedIdentity] ? savedIdentity : "";
-  });
+  const [activeIdentity, setActiveIdentity] = useState(initialDemoState.activeIdentity);
   const [favorites] = useState(() => new Set());
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
@@ -166,7 +177,7 @@ export function ShoppingProvider({ children }) {
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
   useEffect(() => {
-    window.localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify(accounts));
+    persistDemoAccounts(accounts);
   }, [accounts]);
 
   useEffect(() => {
@@ -228,10 +239,12 @@ export function ShoppingProvider({ children }) {
       notificationsReadAt: null,
       reviewedOrderIds: [],
     }, "Welcome to Dishi. Verify your email to unlock ordering.");
-    setAccounts((currentAccounts) => ({
-      ...currentAccounts,
+    const nextAccounts = {
+      ...accounts,
       [normalizedIdentity]: newAccount,
-    }));
+    };
+    persistDemoAccounts(nextAccounts);
+    setAccounts(nextAccounts);
     setActiveSession(normalizedIdentity);
     return { success: true };
   }, [accounts, setActiveSession]);
@@ -310,10 +323,12 @@ export function ShoppingProvider({ children }) {
       ? "Profile name updated. Confirm your new email to apply the address change."
       : "Your profile details were updated.");
 
-    setAccounts((currentAccounts) => ({
-      ...currentAccounts,
+    const nextAccounts = {
+      ...accounts,
       [activeIdentity]: updatedAccount,
-    }));
+    };
+    persistDemoAccounts(nextAccounts);
+    setAccounts(nextAccounts);
     return { success: true, emailChangeRequested };
   }, [account, accounts, activeIdentity]);
 
@@ -324,36 +339,33 @@ export function ShoppingProvider({ children }) {
 
   const verifyDemoEmail = useCallback(() => {
     if (!account || account.emailVerified) return false;
-    setAccounts((currentAccounts) => ({
-      ...currentAccounts,
+    const nextAccounts = {
+      ...accounts,
       [activeIdentity]: withNotification({
-        ...currentAccounts[activeIdentity],
+        ...account,
         emailVerified: true,
       }, "Your email was marked verified in this demo."),
-    }));
+    };
+    persistDemoAccounts(nextAccounts);
+    setAccounts(nextAccounts);
     return true;
-  }, [account, activeIdentity]);
+  }, [account, accounts, activeIdentity]);
 
   const confirmDemoEmailChange = useCallback(() => {
     if (!account?.pendingIdentity || accounts[account.pendingIdentity]) return false;
 
     const nextIdentity = account.pendingIdentity;
-    setAccounts((currentAccounts) => {
-      const currentAccount = currentAccounts[activeIdentity];
-      if (!currentAccount?.pendingIdentity || currentAccounts[currentAccount.pendingIdentity]) {
-        return currentAccounts;
-      }
-
-      const { pendingIdentity, ...savedAccount } = currentAccount;
-      const updatedAccount = withNotification({
-        ...savedAccount,
-        identity: pendingIdentity,
-        emailVerified: true,
-      }, "Your email address was changed in this demo.");
-      const remainingAccounts = { ...currentAccounts };
-      delete remainingAccounts[activeIdentity];
-      return { ...remainingAccounts, [pendingIdentity]: updatedAccount };
-    });
+    const { pendingIdentity, ...savedAccount } = account;
+    const updatedAccount = withNotification({
+      ...savedAccount,
+      identity: pendingIdentity,
+      emailVerified: true,
+    }, "Your email address was changed in this demo.");
+    const nextAccounts = { ...accounts };
+    delete nextAccounts[activeIdentity];
+    nextAccounts[pendingIdentity] = updatedAccount;
+    persistDemoAccounts(nextAccounts);
+    setAccounts(nextAccounts);
     setActiveSession(nextIdentity);
     return true;
   }, [account, accounts, activeIdentity, setActiveSession]);
@@ -396,32 +408,35 @@ export function ShoppingProvider({ children }) {
   }, [account, activeIdentity]);
 
   const debitWallet = useCallback((amount, reference) => {
-    if (!account || !Number.isFinite(amount) || amount <= 0 || account.walletBalance < amount) {
+    if (!account || !Number.isFinite(amount) || amount <= 0) {
       return false;
     }
-    setAccounts((currentAccounts) => {
-      const currentAccount = currentAccounts[activeIdentity];
-      if (!currentAccount || currentAccount.walletBalance < amount) return currentAccounts;
-      return {
-        ...currentAccounts,
-        [activeIdentity]: withNotification({
-          ...currentAccount,
-          walletBalance: currentAccount.walletBalance - amount,
-          walletTransactions: [
-            {
-              id: `wallet-${Date.now()}`,
-              type: "debit",
-              amount,
-              description: reference,
-              createdAt: new Date().toISOString(),
-            },
-            ...currentAccount.walletTransactions,
-          ],
-        }, `Wallet payment of KSh ${amount.toLocaleString()} recorded in this demo.`),
-      };
-    });
+    const storedAccount = loadDemoAccounts()[activeIdentity];
+    const currentAccount = storedAccount ?? account;
+    if (currentAccount.walletBalance < amount) return false;
+
+    const updatedAccount = withNotification({
+      ...currentAccount,
+      walletBalance: currentAccount.walletBalance - amount,
+      walletTransactions: [
+        {
+          id: `wallet-${Date.now()}`,
+          type: "debit",
+          amount,
+          description: reference,
+          createdAt: new Date().toISOString(),
+        },
+        ...currentAccount.walletTransactions,
+      ],
+    }, `Wallet payment of KSh ${amount.toLocaleString()} recorded in this demo.`);
+    const nextAccounts = {
+      ...accounts,
+      [activeIdentity]: updatedAccount,
+    };
+    persistDemoAccounts(nextAccounts);
+    setAccounts(nextAccounts);
     return true;
-  }, [account, activeIdentity]);
+  }, [account, accounts, activeIdentity]);
 
   const addItem = useCallback((meal, customizations = {}) => {
     const extras = customizations.extras ?? [];
@@ -517,12 +532,15 @@ export function ShoppingProvider({ children }) {
   }, [account, activeIdentity]);
 
   const recordOrder = useCallback((order) => {
+    const storedAccount = loadDemoAccounts()[activeIdentity];
+    const currentAccount = storedAccount ?? accounts[activeIdentity];
+    if (!currentAccount) return null;
+
     const trackedOrder = {
       ...order,
       status: "confirmed",
       statusUpdatedAt: order.placedAt,
     };
-    setLastOrder(trackedOrder);
     const historyOrder = {
       id: order.id,
       items: order.items.map((item, index) => ({
@@ -543,19 +561,19 @@ export function ShoppingProvider({ children }) {
       status: trackedOrder.status,
       statusUpdatedAt: trackedOrder.statusUpdatedAt,
     };
-    setAccounts((currentAccounts) => {
-      const currentAccount = currentAccounts[activeIdentity];
-      if (!currentAccount) return currentAccounts;
-      return {
-        ...currentAccounts,
-        [activeIdentity]: withNotification({
-          ...currentAccount,
-          orders: [historyOrder, ...currentAccount.orders],
-        }, `Order ${order.id} was placed.`),
-      };
-    });
+    const nextAccounts = {
+      ...accounts,
+      [activeIdentity]: withNotification({
+        ...currentAccount,
+        orders: [historyOrder, ...currentAccount.orders],
+      }, `Order ${order.id} was placed.`),
+    };
+    persistDemoAccounts(nextAccounts);
+    window.localStorage.setItem(DEMO_SESSION_KEY, activeIdentity);
+    setAccounts(nextAccounts);
+    setLastOrder(trackedOrder);
     return trackedOrder;
-  }, [activeIdentity]);
+  }, [accounts, activeIdentity]);
 
   const requestFavoriteAccess = useCallback((meal) => {
     notify(`Favourites need an account. Demo sign-in cannot save ${meal.name} yet.`);
