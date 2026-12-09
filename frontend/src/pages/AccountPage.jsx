@@ -5,6 +5,7 @@ import {
   Camera,
   Check,
   Clock,
+  Heart,
   Landmark,
   LogOut,
   MailCheck,
@@ -15,6 +16,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { useShopping } from "../context/useShopping";
+import { MealCard } from "../components/cards/Cards";
+import { MEALS } from "../data/catalog";
 import { formatCurrency } from "../utils/formatCurrency";
 import { normalizePhoneNumber } from "../utils/normalizePhoneNumber";
 
@@ -25,6 +28,7 @@ export default function AccountPage() {
     account,
     addWalletFunds,
     confirmDemoEmailChange,
+    favorites,
     notify,
     signOutDemoAccount,
     updateDemoProfile,
@@ -40,6 +44,7 @@ export default function AccountPage() {
   const [profilePhoneNumber, setProfilePhoneNumber] = useState(normalizePhoneNumber(account.phoneNumber));
   const [profileAvatar, setProfileAvatar] = useState(account.avatar);
   const [profileError, setProfileError] = useState("");
+  const favoriteMeals = MEALS.filter((meal) => favorites.has(meal.id));
 
   function startProfileEdit() {
     setProfileUsername(account.username);
@@ -339,6 +344,30 @@ export default function AccountPage() {
           )}
         </section>
       </div>
+
+      <section className="account-favorites-section">
+        <div className="account-section-heading">
+          <div>
+            <p className="eyebrow">SAVED FOR LATER</p>
+            <h2>My favourites</h2>
+          </div>
+          <Link className="account-inline-link" to="/menu">Find meals <ArrowRight size={15} /></Link>
+        </div>
+        {favoriteMeals.length > 0 ? (
+          <div className="meal-grid">
+            {favoriteMeals.map((meal) => <MealCard key={meal.id} meal={meal} />)}
+          </div>
+        ) : (
+          <div className="account-favorites-empty">
+            <Heart size={20} />
+            <div>
+              <strong>No favourites saved yet</strong>
+              <p>Tap the heart on any meal to keep it here.</p>
+            </div>
+            <Link className="button button-outline" to="/menu">Browse meals</Link>
+          </div>
+        )}
+      </section>
 
       <section className="account-orders-section">
         <div className="account-section-heading">

@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -117,6 +118,9 @@ function loadDemoAccounts() {
           typeof account.phoneNumber === "string" ? account.phoneNumber : "",
         ),
         avatar: typeof account.avatar === "string" ? account.avatar : "",
+        favorites: Array.isArray(account.favorites)
+          ? [...new Set(account.favorites.filter((mealId) => typeof mealId === "string"))]
+          : [],
         walletBalance: Number.isFinite(account.walletBalance) ? account.walletBalance : 0,
         walletTransactions: Array.isArray(account.walletTransactions)
           ? account.walletTransactions.filter((transaction) => transaction
@@ -231,7 +235,6 @@ export function ShoppingProvider({ children }) {
   const cartLoadFailed = useRef(initialDemoState.cartLoadFailed);
   const [activeIdentity, setActiveIdentity] = useState(initialDemoState.activeIdentity);
   const [signOutRedirectPending, setSignOutRedirectPending] = useState(false);
-  const [favorites] = useState(() => new Set());
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
   const [toastMessage, setToastMessage] = useState(initialDemoState.storageWarning);
@@ -239,6 +242,10 @@ export function ShoppingProvider({ children }) {
   const toastTimer = useRef(null);
   const account = accounts[activeIdentity] ?? null;
   const isAuthenticated = Boolean(account);
+  const favorites = useMemo(
+    () => new Set(account?.favorites ?? []),
+    [account?.favorites],
+  );
   const unreadNotifications = account
     ? account.notifications.filter((notification) =>
       !account.notificationsReadAt
@@ -402,6 +409,7 @@ export function ShoppingProvider({ children }) {
       phoneCountryCode: normalizeCountryCode(phoneCountryCode) ?? "+254",
       phoneNumber: normalizePhoneNumber(phoneNumber),
       avatar: "",
+      favorites: [],
       walletBalance: 0,
       walletTransactions: [],
       orders: [],
@@ -507,6 +515,7 @@ export function ShoppingProvider({ children }) {
     if (avatar !== currentAccount.avatar || normalizedUsername !== currentAccount.username) {
       setReviews((currentReviews) => currentReviews.map((review) =>
         review.identity === activeIdentity
+        || (!review.identity && review.name === currentAccount.username)
           ? {
             ...review,
             name: normalizedUsername,
@@ -795,6 +804,33 @@ export function ShoppingProvider({ children }) {
     notify(`Favourites need an account. Demo sign-in cannot save ${meal.name} yet.`);
   }, [notify]);
 
+  const toggleFavorite = useCallback((meal) => {
+    const currentAccount = accountsRef.current[activeIdentity];
+    if (!currentAccount) {
+      requestFavoriteAccess(meal);
+      return;
+    }
+
+    const wasSaved = (currentAccount.favorites ?? []).includes(meal.id);
+    updateAccounts((currentAccounts) => {
+      const latestAccount = currentAccounts[activeIdentity];
+      if (!latestAccount) return currentAccounts;
+      const latestFavorites = latestAccount.favorites ?? [];
+      return {
+        ...currentAccounts,
+        [activeIdentity]: {
+          ...latestAccount,
+          favorites: latestFavorites.includes(meal.id)
+            ? latestFavorites.filter((mealId) => mealId !== meal.id)
+            : [...latestFavorites, meal.id],
+        },
+      };
+    });
+    notify(wasSaved
+      ? `${meal.name} removed from your favourites`
+      : `${meal.name} added to your favourites`);
+  }, [activeIdentity, notify, requestFavoriteAccess, updateAccounts]);
+
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
 
   return (
@@ -832,6 +868,7 @@ export function ShoppingProvider({ children }) {
         addWalletFunds,
         debitWallet,
         requestFavoriteAccess,
+        toggleFavorite,
         notify,
         openCart: () => setCartOpen(true),
         closeCart: () => setCartOpen(false),

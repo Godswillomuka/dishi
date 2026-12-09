@@ -5,7 +5,7 @@ import { formatCurrency } from "../../utils/formatCurrency";
 import "./Cards.css";
 
 export function MealCard({ meal }) {
-  const { addItem, favorites, openMeal, requestFavoriteAccess } = useShopping();
+  const { addItem, favorites, isAuthenticated, openMeal, toggleFavorite } = useShopping();
   const isFavorite = favorites.has(meal.id);
 
   return (
@@ -25,9 +25,18 @@ export function MealCard({ meal }) {
         <button
           className={`fav-btn${isFavorite ? " is-favorite" : ""}`}
           type="button"
-          onClick={() => requestFavoriteAccess(meal)}
-          aria-label={`Sign in to save ${meal.name} to favourites`}
-          title="Sign in to save favourites"
+          onClick={() => toggleFavorite(meal)}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite
+            ? `Remove ${meal.name} from favourites`
+            : isAuthenticated
+              ? `Add ${meal.name} to favourites`
+              : `Sign in to save ${meal.name} to favourites`}
+          title={isFavorite
+            ? "Remove from favourites"
+            : isAuthenticated
+              ? "Save to favourites"
+              : "Sign in to save favourites"}
         >
           <Heart size={16} />
         </button>

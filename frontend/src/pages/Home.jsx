@@ -84,8 +84,20 @@ const AVATARS = [
 export default function Home() {
   const [email, setEmail] = useState("");
   const [testimonialPage, setTestimonialPage] = useState(0);
-  const { reviews } = useShopping();
-  const homeReviews = [...reviews, ...TESTIMONIALS].slice(0, 6);
+  const { account, reviews } = useShopping();
+  const accountReviews = reviews.map((review) =>
+    account && (
+      review.identity === account.identity
+      || (!review.identity && review.name === account.username)
+    )
+      ? {
+        ...review,
+        name: account.username,
+        avatar: account.avatar || "/profile-avatar.svg",
+      }
+      : review,
+  );
+  const homeReviews = [...accountReviews, ...TESTIMONIALS].slice(0, 6);
   const visibleReviews = homeReviews.slice(testimonialPage * 3, testimonialPage * 3 + 3);
 
   return (
