@@ -10,9 +10,10 @@ import { ShoppingContext } from "./shoppingContext";
 const DEMO_ACCOUNTS_KEY = "dishi-demo-accounts";
 const DEMO_SESSION_KEY = "dishi-demo-session";
 const DEMO_REVIEWS_KEY = "dishi-demo-reviews";
+const DEMO_CART_KEY = "dishi-cart";
 const ORDER_STATUS_FLOW = ["confirmed", "preparing", "picked-up", "delivered"];
 const ORDER_STATUS_INTERVAL = 14_000;
-const STORAGE_WARNING = "Some saved Dishi data on this device could not be read. The page loaded, but affected account or review data may be unavailable.";
+const STORAGE_WARNING = "Some saved Dishi data on this device could not be read. The page loaded, but affected account, review, or cart data may be unavailable.";
 
 function readDemoStorage(key) {
   try {
@@ -147,19 +148,23 @@ function loadDemoAccounts() {
 function loadDemoState() {
   const accountResult = loadDemoAccounts();
   const reviewsResult = loadDemoReviews();
+  const cartResult = loadDemoCart();
   const sessionResult = readDemoStorage(DEMO_SESSION_KEY);
   const savedIdentity = sessionResult.value ?? "";
   return {
     accounts: accountResult.accounts,
     reviews: reviewsResult.reviews,
+    cart: cartResult.items,
     activeIdentity: accountResult.accounts[savedIdentity] ? savedIdentity : "",
     accountLoadFailed: accountResult.loadFailed,
     accountsMigrated: accountResult.migrated,
     reviewsLoadFailed: Boolean(reviewsResult.warning),
+    cartLoadFailed: Boolean(cartResult.warning),
     sessionLoadFailed: Boolean(sessionResult.warning),
     storageWarning: [
       accountResult.warning,
       reviewsResult.warning,
+      cartResult.warning,
       sessionResult.warning,
     ].filter(Boolean).join(" "),
   };
@@ -176,6 +181,27 @@ function loadDemoReviews() {
     Array.isArray,
   );
   return { reviews: stored.value, warning: stored.warning };
+}
+
+function loadDemoCart() {
+  const stored = parseDemoStorage(
+    DEMO_CART_KEY,
+    [],
+    (value) => Array.isArray(value) && value.every((item) =>
+      item && typeof item === "object"
+      && typeof item.key === "string"
+      && item.meal && typeof item.meal === "object"
+      && typeof item.meal.name === "string"
+      && Number.isFinite(item.meal.price)
+      && Number.isInteger(item.quantity) && item.quantity > 0
+      && Array.isArray(item.extras) && item.extras.every((extra) =>
+        extra && typeof extra.name === "string" && Number.isFinite(extra.price),
+      )
+      && typeof item.spiceLevel === "string"
+      && typeof item.notes === "string",
+    ),
+  );
+  return { items: stored.value, warning: stored.warning };
 }
 
 function withNotification(account, message) {
@@ -197,11 +223,12 @@ function withNotification(account, message) {
 
 export function ShoppingProvider({ children }) {
   const [initialDemoState] = useState(loadDemoState);
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(initialDemoState.cart);
   const [accounts, setAccounts] = useState(initialDemoState.accounts);
   const accountsRef = useRef(initialDemoState.accounts);
   const [reviews, setReviews] = useState(initialDemoState.reviews);
   const reviewsLoadFailed = useRef(initialDemoState.reviewsLoadFailed);
+  const cartLoadFailed = useRef(initialDemoState.cartLoadFailed);
   const [activeIdentity, setActiveIdentity] = useState(initialDemoState.activeIdentity);
   const [signOutRedirectPending, setSignOutRedirectPending] = useState(false);
   const [favorites] = useState(() => new Set());
@@ -298,6 +325,16 @@ export function ShoppingProvider({ children }) {
     if (reviewsLoadFailed.current) return;
     window.localStorage.setItem(DEMO_REVIEWS_KEY, JSON.stringify(reviews));
   }, [reviews]);
+
+  useEffect(() => {
+    if (cartLoadFailed.current) return;
+    try {
+      window.localStorage.setItem(DEMO_CART_KEY, JSON.stringify(items));
+    } catch (error) {
+      console.error("Unable to save the Dishi cart.", error);
+      notify("Your cart could not be saved on this device.");
+    }
+  }, [items, notify]);
 
   useEffect(() => {
     if (initialDemoState.accountsMigrated) {
@@ -467,6 +504,17 @@ export function ShoppingProvider({ children }) {
       [activeIdentity]: updatedAccount,
     };
     updateAccounts(nextAccounts);
+    if (avatar !== currentAccount.avatar || normalizedUsername !== currentAccount.username) {
+      setReviews((currentReviews) => currentReviews.map((review) =>
+        review.identity === activeIdentity
+          ? {
+            ...review,
+            name: normalizedUsername,
+            avatar: avatar || "/profile-avatar.svg",
+          }
+          : review,
+      ));
+    }
     return { success: true, emailChangeRequested };
   }, [activeIdentity, updateAccounts]);
 
@@ -508,6 +556,11 @@ export function ShoppingProvider({ children }) {
     delete nextAccounts[activeIdentity];
     nextAccounts[pendingIdentity] = updatedAccount;
     updateAccounts(nextAccounts);
+    setReviews((currentReviews) => currentReviews.map((review) =>
+      review.identity === activeIdentity
+        ? { ...review, identity: pendingIdentity }
+        : review,
+    ));
     setActiveSession(nextIdentity);
     return true;
   }, [activeIdentity, setActiveSession, updateAccounts]);
@@ -599,6 +652,7 @@ export function ShoppingProvider({ children }) {
     const extras = customizations.extras ?? [];
     const spiceLevel = customizations.spiceLevel ?? "Regular";
     const notes = customizations.notes?.trim() ?? "";
+    cartLoadFailed.current = false;
     const key = [
       meal.id,
       spiceLevel,
@@ -620,6 +674,7 @@ export function ShoppingProvider({ children }) {
   }, [notify]);
 
   const changeQuantity = useCallback((key, change) => {
+    cartLoadFailed.current = false;
     setItems((currentItems) =>
       currentItems
         .map((item) =>
@@ -630,10 +685,14 @@ export function ShoppingProvider({ children }) {
   }, []);
 
   const removeItem = useCallback((key) => {
+    cartLoadFailed.current = false;
     setItems((currentItems) => currentItems.filter((item) => item.key !== key));
   }, []);
 
-  const clearCart = useCallback(() => setItems([]), []);
+  const clearCart = useCallback(() => {
+    cartLoadFailed.current = false;
+    setItems([]);
+  }, []);
   const addReview = useCallback(({ orderId, rating, comment = "" }) => {
     if (!account) return { success: false, reason: "not-signed-in" };
     if (!account.orders.some((order) => order.id === orderId)) {

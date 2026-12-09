@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { useShopping } from "../context/useShopping";
+import { getDeliveryFee } from "../utils/deliveryFee";
 import { formatCurrency } from "../utils/formatCurrency";
 
 function getUnitPrice(item) {
@@ -11,7 +12,7 @@ function getUnitPrice(item) {
 export default function CartDrawer() {
   const { changeQuantity, closeCart, isCartOpen, items, removeItem } = useShopping();
   const subtotal = items.reduce((total, item) => total + getUnitPrice(item) * item.quantity, 0);
-  const deliveryFee = subtotal === 0 || subtotal >= 1500 ? 0 : 150;
+  const deliveryFee = getDeliveryFee(subtotal);
 
   useEffect(() => {
     if (!isCartOpen) return undefined;
@@ -45,7 +46,7 @@ export default function CartDrawer() {
 
         {items.length === 0 ? (
           <div className="cart-empty">
-            <span className="cart-empty-icon"><ShoppingBag size={26} /></span>
+            <span className="cart-empty-icon"><ShoppingCart size={26} /></span>
             <h3>Your bag is taking a break</h3>
             <p>Add a favourite meal and we’ll bring it right to you.</p>
             <Link className="button button-primary" to="/menu" onClick={closeCart}>Browse the menu</Link>

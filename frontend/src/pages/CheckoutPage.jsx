@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, MapPin, Wallet } from "lucide-react";
 import { useShopping } from "../context/useShopping";
+import { getDeliveryFee } from "../utils/deliveryFee";
 import { formatCurrency } from "../utils/formatCurrency";
 
 function itemPrice(item) {
@@ -29,7 +30,7 @@ export default function CheckoutPage() {
   const [instructions, setInstructions] = useState("");
 
   const subtotal = items.reduce((total, item) => total + itemPrice(item) * item.quantity, 0);
-  const deliveryFee = subtotal === 0 || subtotal >= 1500 ? 0 : 150;
+  const deliveryFee = getDeliveryFee(subtotal);
   const total = subtotal + deliveryFee;
   const canPayWithWallet = walletBalance >= total;
 

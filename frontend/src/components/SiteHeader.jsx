@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Bell, LogIn, Search, ShoppingBag, UserPlus } from "lucide-react";
+import { Bell, LogIn, Search, ShoppingCart, UserPlus } from "lucide-react";
 import { useShopping } from "../context/useShopping";
 import "./SiteHeader.css";
 
@@ -110,9 +110,9 @@ export default function SiteHeader() {
             className="site-cart-button"
             type="button"
             onClick={openCart}
-            aria-label={`Open bag, ${itemCount} items`}
+            aria-label={`Open cart, ${itemCount} items`}
           >
-            <ShoppingBag size={20} />
+            <ShoppingCart size={20} />
             {itemCount > 0 && <span className="site-cart-count">{itemCount}</span>}
           </button>
           {isAuthenticated ? (

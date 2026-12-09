@@ -2,6 +2,7 @@ import { ArrowRight, Bike, Tag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { MealCard } from "../components/cards/Cards";
 import { MEALS } from "../data/catalog";
+import { FREE_DELIVERY_THRESHOLD } from "../utils/deliveryFee";
 import { formatCurrency } from "../utils/formatCurrency";
 
 const valueMeals = MEALS.filter((meal) => meal.price < 1000).slice(0, 4);
@@ -20,8 +21,8 @@ export default function DealsPage() {
           <span className="deal-icon"><Bike size={21} /></span>
           <div>
             <p className="eyebrow">FREE DELIVERY</p>
-            <h2>Delivery is on us over {formatCurrency(1500)}</h2>
-            <p>Your delivery fee is waived when your meal subtotal reaches {formatCurrency(1500)}.</p>
+            <h2>Delivery is on us from {formatCurrency(FREE_DELIVERY_THRESHOLD)}</h2>
+            <p>Your delivery fee is waived when your meal subtotal reaches {formatCurrency(FREE_DELIVERY_THRESHOLD)}.</p>
           </div>
           <Link to="/menu" aria-label="Browse meals for free delivery"><ArrowRight size={19} /></Link>
         </article>

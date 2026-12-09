@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import CartDrawer from "./components/CartDrawer";
+import FloatingCartButton from "./components/FloatingCartButton";
 import Footer from "./components/Footer";
 import MealDetailModal from "./components/MealDetailModal";
 import SiteHeader from "./components/SiteHeader";
@@ -77,6 +78,7 @@ function AppLayout() {
       <SiteHeader />
       <Outlet />
       <Footer />
+      <FloatingCartButton />
       <CartDrawer />
       <MealDetailModal />
       <ToastViewport />
