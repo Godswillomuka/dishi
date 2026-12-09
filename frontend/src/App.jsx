@@ -39,11 +39,13 @@ function ScrollToTop() {
 }
 
 function RequireAccount() {
-  const { isAuthenticated } = useShopping();
+  const { isAuthenticated, signOutRedirectPending } = useShopping();
   const location = useLocation();
 
   return isAuthenticated
     ? <Outlet />
+    : signOutRedirectPending
+      ? <Navigate to="/" replace />
     : <Navigate
       to="/login"
       replace
@@ -61,6 +63,15 @@ function RequireVerifiedEmail() {
 }
 
 function AppLayout() {
+  const { clearSignOutRedirect, signOutRedirectPending } = useShopping();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (pathname === "/" && signOutRedirectPending) {
+      clearSignOutRedirect();
+    }
+  }, [clearSignOutRedirect, pathname, signOutRedirectPending]);
+
   return (
     <div className="app-shell">
       <SiteHeader />
@@ -74,9 +85,14 @@ function AppLayout() {
 }
 
 function AuthLayout() {
+  useEffect(() => {
+    document.documentElement.classList.add("auth-route");
+    return () => document.documentElement.classList.remove("auth-route");
+  }, []);
+
   return (
     <>
-      <Outlet />
+      <div className="auth-layout"><Outlet /></div>
       <ToastViewport />
     </>
   );

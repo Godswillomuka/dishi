@@ -129,7 +129,6 @@ export default function AccountPage() {
   }
 
   function signOut() {
-    navigate("/", { replace: true });
     signOutDemoAccount();
     notify("Signed out of your local demo account");
   }

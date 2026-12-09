@@ -105,96 +105,97 @@ export default function OrderTrackingPage() {
           <p className="tracking-demo-note">Live updates are simulated for this frontend preview.</p>
         </section>
 
-        <aside className="tracking-panel tracking-order-summary">
-          <p className="eyebrow">ORDER SUMMARY</p>
-          <h2>{currentOrder?.items?.length ? "What’s cooking" : "Order placed"}</h2>
-          {currentOrder?.items?.length ? (
-            <div className="tracking-order-lines">
-              {currentOrder.items.map((item) => (
-                <div className="tracking-order-line" key={item.key}>
-                  <div className="tracking-item-description">
-                    <span>{item.quantity} × {item.meal.name}</span>
-                    {item.meal.restaurant && <small>From {item.meal.restaurant}</small>}
+        <div className="tracking-sidebar">
+          <aside className="tracking-panel tracking-order-summary">
+            <p className="eyebrow">ORDER SUMMARY</p>
+            <h2>{currentOrder?.items?.length ? "What’s cooking" : "Order placed"}</h2>
+            {currentOrder?.items?.length ? (
+              <div className="tracking-order-lines">
+                {currentOrder.items.map((item) => (
+                  <div className="tracking-order-line" key={item.key}>
+                    <div className="tracking-item-description">
+                      <span>{item.quantity} × {item.meal.name}</span>
+                      {item.meal.restaurant && <small>From {item.meal.restaurant}</small>}
+                    </div>
+                    <strong>{formatCurrency(
+                      (item.meal.price + item.extras.reduce((sum, extra) => sum + extra.price, 0)) * item.quantity,
+                    )}</strong>
                   </div>
-                  <strong>{formatCurrency(
-                    (item.meal.price + item.extras.reduce((sum, extra) => sum + extra.price, 0)) * item.quantity,
-                  )}</strong>
+                ))}
+              </div>
+            ) : (
+              <p className="tracking-summary-copy">Your order reference is ready. Keep it handy if you contact support.</p>
+            )}
+            {currentOrder?.address && (
+              <div className="tracking-address">
+                <MapPin size={16} />
+                <div><small>Delivering to</small><strong>{currentOrder.address}</strong></div>
+              </div>
+            )}
+            {currentOrder && (
+              <div className="tracking-total">
+                <span>
+                  {currentOrder.payment === "cash"
+                    ? "Pay on delivery"
+                    : currentOrder.payment === "wallet"
+                      ? "Paid with Dishi Wallet (demo)"
+                      : "Card selected (demo; not charged)"}
+                </span>
+                <strong>{formatCurrency(currentOrder.subtotal + currentOrder.deliveryFee)}</strong>
+              </div>
+            )}
+            <Link className="button button-outline tracking-home-link" to="/restaurants">Explore more restaurants</Link>
+          </aside>
+          {isReviewPromptOpen && currentOrder && (
+            <section
+              aria-labelledby="review-prompt-title"
+              className="tracking-panel tracking-review-panel"
+            >
+              <p className="eyebrow">ORDER DELIVERED</p>
+              <h2 id="review-prompt-title">How was your Dishi order?</h2>
+              <p className="tracking-review-copy">
+                Your rating is helpful to other customers. Leaving a comment is optional.
+              </p>
+              <form onSubmit={submitReview}>
+                <div aria-label="Rate your order" className="review-rating">
+                  {Array.from({ length: 5 }, (_, index) => {
+                    const rating = index + 1;
+                    return (
+                      <button
+                        aria-label={`${rating} star${rating === 1 ? "" : "s"}`}
+                        aria-pressed={reviewRating === rating}
+                        className={rating <= reviewRating ? "selected" : ""}
+                        key={rating}
+                        onClick={() => updateReviewDraft({ rating })}
+                        type="button"
+                      >
+                        <Star size={30} />
+                      </button>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="tracking-summary-copy">Your order reference is ready. Keep it handy if you contact support.</p>
+                <label className="review-comment">
+                  Feedback <span>(optional)</span>
+                  <textarea
+                    maxLength={500}
+                    onChange={(event) => updateReviewDraft({ comment: event.target.value })}
+                    placeholder="What did you enjoy?"
+                    value={reviewComment}
+                  />
+                </label>
+                <div className="review-prompt-actions">
+                  <button className="button button-outline" onClick={closeReviewPrompt} type="button">
+                    Cancel
+                  </button>
+                  <button className="button button-primary" disabled={reviewRating === 0} type="submit">
+                    Submit rating
+                  </button>
+                </div>
+              </form>
+            </section>
           )}
-          {currentOrder?.address && (
-            <div className="tracking-address">
-              <MapPin size={16} />
-              <div><small>Delivering to</small><strong>{currentOrder.address}</strong></div>
-            </div>
-          )}
-          {currentOrder && (
-            <div className="tracking-total">
-              <span>
-                {currentOrder.payment === "cash"
-                  ? "Pay on delivery"
-                  : currentOrder.payment === "wallet"
-                    ? "Paid with Dishi Wallet (demo)"
-                    : "Card selected (demo; not charged)"}
-              </span>
-              <strong>{formatCurrency(currentOrder.subtotal + currentOrder.deliveryFee)}</strong>
-            </div>
-          )}
-          <Link className="button button-outline tracking-home-link" to="/restaurants">Explore more restaurants</Link>
-        </aside>
-      </div>
-      {isReviewPromptOpen && currentOrder && (
-        <div className="review-prompt-layer">
-          <section
-            aria-labelledby="review-prompt-title"
-            className="review-prompt"
-            role="dialog"
-          >
-            <p className="eyebrow">ORDER DELIVERED</p>
-            <h2 id="review-prompt-title">How was your Dishi order?</h2>
-            <p>Your rating is helpful to other customers. Leaving a comment is optional.</p>
-            <form onSubmit={submitReview}>
-              <div aria-label="Rate your order" className="review-rating">
-                {Array.from({ length: 5 }, (_, index) => {
-                  const rating = index + 1;
-                  return (
-                    <button
-                      aria-label={`${rating} star${rating === 1 ? "" : "s"}`}
-                      aria-pressed={reviewRating === rating}
-                      className={rating <= reviewRating ? "selected" : ""}
-                      key={rating}
-                      onClick={() => updateReviewDraft({ rating })}
-                      type="button"
-                    >
-                      <Star size={30} />
-                    </button>
-                  );
-                })}
-              </div>
-              <label className="review-comment">
-                Feedback <span>(optional)</span>
-                <textarea
-                  maxLength={500}
-                  onChange={(event) => updateReviewDraft({ comment: event.target.value })}
-                  placeholder="What did you enjoy?"
-                  value={reviewComment}
-                />
-              </label>
-              <div className="review-prompt-actions">
-                <button className="button button-outline" onClick={closeReviewPrompt} type="button">
-                  Cancel
-                </button>
-                <button className="button button-primary" disabled={reviewRating === 0} type="submit">
-                  Submit rating
-                </button>
-              </div>
-            </form>
-          </section>
         </div>
-      )}
+      </div>
     </main>
   );
 }

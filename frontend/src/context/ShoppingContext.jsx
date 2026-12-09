@@ -203,6 +203,7 @@ export function ShoppingProvider({ children }) {
   const [reviews, setReviews] = useState(initialDemoState.reviews);
   const reviewsLoadFailed = useRef(initialDemoState.reviewsLoadFailed);
   const [activeIdentity, setActiveIdentity] = useState(initialDemoState.activeIdentity);
+  const [signOutRedirectPending, setSignOutRedirectPending] = useState(false);
   const [favorites] = useState(() => new Set());
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
@@ -321,6 +322,7 @@ export function ShoppingProvider({ children }) {
   const setActiveSession = useCallback((identity) => {
     if (identity) {
       window.localStorage.setItem(DEMO_SESSION_KEY, identity);
+      setSignOutRedirectPending(false);
     } else {
       window.localStorage.removeItem(DEMO_SESSION_KEY);
     }
@@ -403,7 +405,11 @@ export function ShoppingProvider({ children }) {
     return true;
   }, [setActiveSession, updateAccounts]);
 
-  const signOutDemoAccount = useCallback(() => setActiveSession(""), [setActiveSession]);
+  const signOutDemoAccount = useCallback(() => {
+    setSignOutRedirectPending(true);
+    setActiveSession("");
+  }, [setActiveSession]);
+  const clearSignOutRedirect = useCallback(() => setSignOutRedirectPending(false), []);
 
   const updateDemoProfile = useCallback(({
     identity,
@@ -739,6 +745,8 @@ export function ShoppingProvider({ children }) {
         itemCount,
         account,
         isAuthenticated,
+        signOutRedirectPending,
+        clearSignOutRedirect,
         walletBalance: account?.walletBalance ?? 0,
         unreadNotifications,
         favorites,
