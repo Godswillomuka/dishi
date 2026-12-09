@@ -17,14 +17,14 @@ import "./Home.css";
 const NAV_LINKS = ["Home", "Restaurants", "Menu", "About", "Contact"];
 
 const CATEGORIES = [
-  { name: "Burgers", emoji: "🍔", bg: "#fdeecd" },
-  { name: "Pizza", emoji: "🍕", bg: "#fbd7e5" },
-  { name: "Chicken", emoji: "🍗", bg: "#f9dcb8" },
-  { name: "African", emoji: "🍲", bg: "#fbcfe8" },
-  { name: "Seafood", emoji: "🦐", bg: "#fde2c8" },
-  { name: "Salads", emoji: "🥗", bg: "#d9f2c7" },
-  { name: "Drinks", emoji: "🥤", bg: "#fcd9e6" },
-  { name: "Desserts", emoji: "🍰", bg: "#fbd5d5" },
+  { name: "Burgers", image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=240&q=80" },
+  { name: "Pizza", image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=240&q=80" },
+  { name: "Chicken", image: "https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?auto=format&fit=crop&w=240&q=80" },
+  { name: "African", image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=240&q=80" },
+  { name: "Seafood", image: "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=240&q=80" },
+  { name: "Salads", image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=240&q=80" },
+  { name: "Drinks", image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=240&q=80" },
+  { name: "Desserts", image: "https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=240&q=80" },
 ];
 
 const MEALS = [
@@ -100,7 +100,7 @@ const STEPS = [
     num: 1,
     color: "#84cc16",
     icon: <Search size={22} strokeWidth={2} />,
-    image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=85",
+    image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=700&q=85",
     title: "Find your food",
     text: "Explore restaurants and browse delicious meals.",
   },
@@ -108,7 +108,7 @@ const STEPS = [
     num: 2,
     color: "#ec4899",
     icon: <ShoppingBag size={22} strokeWidth={2} />,
-    image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=85",
+    image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9?auto=format&fit=crop&w=700&q=85",
     title: "Place your order",
     text: "Add to cart and checkout securely.",
   },
@@ -261,7 +261,9 @@ export default function Home() {
         <div className="category-grid">
           {CATEGORIES.map((cat) => (
             <button className="category-card" key={cat.name} type="button">
-              <span className="category-icon" style={{ background: cat.bg }}>{cat.emoji}</span>
+              <span className="category-icon">
+                <img src={cat.image} alt="" />
+              </span>
               <span className="category-name">{cat.name}</span>
             </button>
           ))}
