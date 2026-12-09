@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Search, ShoppingBag, UserPlus } from "lucide-react";
+import { LogIn, Search, ShoppingBag, UserPlus, UserRound } from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
 import "./SiteHeader.css";
 
@@ -18,7 +18,7 @@ export default function SiteHeader() {
   const searchInputRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { itemCount, openCart } = useShopping();
+  const { isAuthenticated, itemCount, openCart } = useShopping();
 
   useEffect(() => {
     setQuery(new URLSearchParams(location.search).get("q") ?? "");
@@ -84,14 +84,23 @@ export default function SiteHeader() {
             <ShoppingBag size={20} />
             {itemCount > 0 && <span className="site-cart-count">{itemCount}</span>}
           </button>
-          <NavLink aria-label="Log in" className="site-login-link" to="/login">
-            <LogIn size={15} aria-hidden="true" />
-            <span>Log in</span>
-          </NavLink>
-          <NavLink aria-label="Sign up" className="site-signup-link" to="/signup">
-            <UserPlus size={15} aria-hidden="true" />
-            <span>Sign up</span>
-          </NavLink>
+          {isAuthenticated ? (
+            <NavLink aria-label="My account" className="site-account-link" to="/account">
+              <UserRound size={16} aria-hidden="true" />
+              <span>Account</span>
+            </NavLink>
+          ) : (
+            <>
+              <NavLink aria-label="Log in" className="site-login-link" to="/login">
+                <LogIn size={15} aria-hidden="true" />
+                <span>Log in</span>
+              </NavLink>
+              <NavLink aria-label="Sign up" className="site-signup-link" to="/signup">
+                <UserPlus size={15} aria-hidden="true" />
+                <span>Sign up</span>
+              </NavLink>
+            </>
+          )}
         </div>
       </div>
     </header>

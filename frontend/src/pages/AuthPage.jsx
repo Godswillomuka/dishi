@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { KeyRound, LockKeyhole, LogIn, UserPlus, UserRound } from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
 
@@ -16,14 +16,28 @@ function GoogleIcon() {
 
 export default function AuthPage({ mode = "login" }) {
   const isSignup = mode === "signup";
-  const { notify } = useShopping();
+  const { createDemoAccount, notify, signInDemoAccount } = useShopping();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [identity, setIdentity] = useState("");
 
   function submitAuth(event) {
     event.preventDefault();
+    const success = isSignup
+      ? createDemoAccount(identity)
+      : signInDemoAccount(identity);
+
+    if (!success) {
+      notify(isSignup
+        ? "A demo account with this email or phone already exists in this browser. Log in instead."
+        : "No demo account with this email or phone exists in this browser. Sign up first.");
+      return;
+    }
+
     notify(isSignup
-      ? "Demo only: no account was created and no verification message was sent"
-      : "Demo only: sign-in is not connected, so credentials were not checked");
+      ? "Demo account created. No real account or verification message was sent."
+      : "Signed in to your local demo account. Passwords are not checked.");
+    navigate(location.state?.from?.pathname ?? "/account", { replace: true });
   }
 
   return (
@@ -85,6 +99,7 @@ export default function AuthPage({ mode = "login" }) {
                   type="password"
                 />
               </span>
+              <small className="form-field-hint">Demo only: passwords are not validated or stored.</small>
             </label>
             {!isSignup && (
               <button
@@ -120,9 +135,13 @@ export default function AuthPage({ mode = "login" }) {
           </div>
           <p className="auth-switch">
             {isSignup ? "Already have an account?" : "New to Dishi?"}{" "}
-            <Link to={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Create an account"}</Link>
+            <Link state={location.state} to={isSignup ? "/login" : "/signup"}>
+              {isSignup ? "Log in" : "Create an account"}
+            </Link>
           </p>
-          <p className="auth-demo-note">Preview only · Sign-in is not connected to a live account service.</p>
+          <p className="auth-demo-note">
+            Demo only · Account, wallet and order data stay in this browser. Passwords and card details are not stored; no real authentication or payments are processed.
+          </p>
         </div>
       </section>
     </main>

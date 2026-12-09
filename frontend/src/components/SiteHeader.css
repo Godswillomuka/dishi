@@ -135,7 +135,8 @@
 }
 
 .site-login-link,
-.site-signup-link {
+.site-signup-link,
+.site-account-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -150,8 +151,10 @@
 
 .site-login-link { border: 1px solid #e5e7eb; background: #fff; color: #141414; }
 .site-signup-link { background: #84cc16; color: #1a2e05; }
+.site-account-link { border: 1px solid #e5e7eb; background: #fff; color: #141414; }
 .site-login-link svg,
-.site-signup-link svg { flex: 0 0 auto; }
+.site-signup-link svg,
+.site-account-link svg { flex: 0 0 auto; }
 
 @media (min-width: 701px) and (max-width: 1100px) {
   .site-header-inner { flex-wrap: wrap; gap: 8px 16px; }
@@ -172,6 +175,8 @@
   .site-cart-button { width: 34px; height: 34px; }
   .site-login-link { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
   .site-login-link span { display: none; }
+  .site-account-link { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+  .site-account-link span { display: none; }
   .site-signup-link { padding: 8px 10px; gap: 5px; }
 }
 

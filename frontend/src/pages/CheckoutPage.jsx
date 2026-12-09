@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, MapPin, Wallet } from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
@@ -10,14 +10,55 @@ function itemPrice(item) {
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { clearCart, items, notify, recordOrder } = useShopping();
+  const {
+    account,
+    clearCart,
+    debitWallet,
+    isAuthenticated,
+    items,
+    notify,
+    recordOrder,
+    walletBalance,
+  } = useShopping();
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [instructions, setInstructions] = useState("");
-  const [payment, setPayment] = useState("mpesa");
+  const [payment, setPayment] = useState("");
 
   const subtotal = items.reduce((total, item) => total + itemPrice(item) * item.quantity, 0);
   const deliveryFee = subtotal === 0 || subtotal >= 1500 ? 0 : 150;
+  const total = subtotal + deliveryFee;
+  const canPayWithWallet = walletBalance >= total;
+  const selectedPayment = payment || (walletBalance > 0 && canPayWithWallet ? "wallet" : "card");
+
+  useEffect(() => {
+    if (payment === "wallet" && (!walletBalance || walletBalance < total)) {
+      setPayment("");
+    }
+  }, [payment, total, walletBalance]);
+
+  const paymentOptions = [
+    ...(walletBalance > 0
+      ? [{
+        id: "wallet",
+        title: "Dishi Wallet",
+        description: canPayWithWallet
+          ? `Available balance: ${formatCurrency(walletBalance)}`
+          : `Balance ${formatCurrency(walletBalance)} is below this order total.`,
+        disabled: !canPayWithWallet,
+      }]
+      : []),
+    {
+      id: "card",
+      title: "Card",
+      description: "Demo only. Card details are not collected and no charge is made.",
+    },
+    {
+      id: "cash",
+      title: "Cash on Delivery",
+      description: "Pay your rider when your order arrives.",
+    },
+  ];
 
   function submitOrder(event) {
     event.preventDefault();
@@ -26,7 +67,18 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (!isAuthenticated || !account) {
+      notify("Create a member account before placing an order");
+      navigate("/signup", { state: { from: { pathname: "/checkout" } } });
+      return;
+    }
+
     const orderId = `DSH-${Date.now().toString().slice(-6)}`;
+    if (selectedPayment === "wallet" && !debitWallet(total, `Order ${orderId}`)) {
+      notify("Your wallet balance is too low. Choose card or cash, or add demo funds in My Account.");
+      return;
+    }
+
     const order = {
       id: orderId,
       items,
@@ -35,7 +87,7 @@ export default function CheckoutPage() {
       address,
       phone,
       instructions,
-      payment,
+      payment: selectedPayment,
       placedAt: new Date().toISOString(),
     };
     recordOrder(order);
@@ -105,17 +157,17 @@ export default function CheckoutPage() {
           <section className="checkout-panel">
             <div className="panel-heading">
               <span className="panel-icon"><Wallet size={18} /></span>
-              <div><h2>Payment method</h2><p>Choose how you’d like to pay.</p></div>
+              <div><h2>Payment method</h2><p>Choose your wallet, card, or cash option.</p></div>
             </div>
             <div className="payment-options">
-              {[
-                { id: "mpesa", title: "M-Pesa STK Push", description: "We’ll send a payment prompt to your phone." },
-                { id: "card", title: "Card", description: "Visa or Mastercard." },
-                { id: "cash", title: "Cash on Delivery", description: "Pay your rider when your order arrives." },
-              ].map((option) => (
-                <label className={`payment-option${payment === option.id ? " selected" : ""}`} key={option.id}>
+              {paymentOptions.map((option) => (
+                <label
+                  className={`payment-option${selectedPayment === option.id ? " selected" : ""}${option.disabled ? " disabled" : ""}`}
+                  key={option.id}
+                >
                   <input
-                    checked={payment === option.id}
+                    checked={selectedPayment === option.id}
+                    disabled={option.disabled}
                     name="payment"
                     onChange={() => setPayment(option.id)}
                     type="radio"
@@ -123,10 +175,13 @@ export default function CheckoutPage() {
                   />
                   <span className="payment-radio" />
                   <span><strong>{option.title}</strong><small>{option.description}</small></span>
-                  {payment === option.id && <Check size={17} className="payment-check" />}
+                  {selectedPayment === option.id && <Check size={17} className="payment-check" />}
                 </label>
               ))}
             </div>
+            <p className="payment-demo-note">
+              Wallet top-ups use demo funds. Real card payments require a secure payment provider.
+            </p>
           </section>
         </div>
 
@@ -147,12 +202,12 @@ export default function CheckoutPage() {
           <div className="summary-totals">
             <p><span>Subtotal</span><strong>{formatCurrency(subtotal)}</strong></p>
             <p><span>Delivery fee</span><strong>{deliveryFee ? formatCurrency(deliveryFee) : "Free"}</strong></p>
-            <p className="summary-grand-total"><span>Total</span><strong>{formatCurrency(subtotal + deliveryFee)}</strong></p>
+            <p className="summary-grand-total"><span>Total</span><strong>{formatCurrency(total)}</strong></p>
           </div>
           <button className="button button-primary place-order-button" type="submit">
-            Place order · {formatCurrency(subtotal + deliveryFee)}
+            Place order · {formatCurrency(total)}
           </button>
-          <p className="secure-checkout-note">Secure checkout · Demo payment flow</p>
+          <p className="secure-checkout-note">Demo checkout · No real payment is processed</p>
         </aside>
       </form>
     </main>

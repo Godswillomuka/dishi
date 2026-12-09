@@ -13,7 +13,6 @@ import { Link } from "react-router-dom";
 import "./Footer.css";
 
 const quickLinks = [
-  { name: "Home", to: "/" },
   { name: "Restaurants", to: "/restaurants" },
   { name: "Menu", to: "/menu" },
   { name: "Deals", to: "/deals" },

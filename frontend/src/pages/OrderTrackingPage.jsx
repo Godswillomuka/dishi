@@ -14,8 +14,10 @@ const ORDER_STEPS = [
 export default function OrderTrackingPage() {
   const { id } = useParams();
   const { state: order } = useLocation();
-  const { lastOrder } = useShopping();
-  const currentOrder = order ?? (lastOrder?.id === id ? lastOrder : null);
+  const { account, lastOrder } = useShopping();
+  const currentOrder = order
+    ?? (lastOrder?.id === id ? lastOrder : null)
+    ?? account.orders.find((savedOrder) => savedOrder.id === id);
   const [activeStep, setActiveStep] = useState(0);
 
   useEffect(() => {
@@ -91,7 +93,11 @@ export default function OrderTrackingPage() {
           )}
           {currentOrder && (
             <div className="tracking-total">
-              <span>Paid with {currentOrder.payment === "mpesa" ? "M-Pesa" : currentOrder.payment === "cash" ? "Cash on Delivery" : "Card"}</span>
+              <span>
+                {currentOrder.payment === "cash"
+                  ? "Pay on delivery"
+                  : `Paid with ${currentOrder.payment === "wallet" ? "Dishi Wallet (demo)" : "Card (demo)"}`}
+              </span>
               <strong>{formatCurrency(currentOrder.subtotal + currentOrder.deliveryFee)}</strong>
             </div>
           )}

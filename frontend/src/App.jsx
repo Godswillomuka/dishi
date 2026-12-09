@@ -1,12 +1,13 @@
 import { useEffect } from "react";
-import { BrowserRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import CartDrawer from "./components/CartDrawer";
 import Footer from "./components/Footer";
 import MealDetailModal from "./components/MealDetailModal";
 import SiteHeader from "./components/SiteHeader";
 import ToastViewport from "./components/ToastViewport";
-import { ShoppingProvider } from "./context/ShoppingContext";
+import { ShoppingProvider, useShopping } from "./context/ShoppingContext";
 import Home from "./pages/Home";
+import AccountPage from "./pages/AccountPage";
 import AuthPage from "./pages/AuthPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import DealsPage from "./pages/DealsPage";
@@ -36,6 +37,15 @@ function ScrollToTop() {
   return null;
 }
 
+function RequireAccount() {
+  const { isAuthenticated } = useShopping();
+  const location = useLocation();
+
+  return isAuthenticated
+    ? <Outlet />
+    : <Navigate to="/signup" replace state={{ from: location }} />;
+}
+
 function AppLayout() {
   return (
     <div className="app-shell">
@@ -61,11 +71,14 @@ export default function App() {
             <Route path="restaurants/:slug" element={<RestaurantDetailPage />} />
             <Route path="menu" element={<MenuPage />} />
             <Route path="deals" element={<DealsPage />} />
-            <Route path="orders" element={<OrdersPage />} />
-            <Route path="checkout" element={<CheckoutPage />} />
-            <Route path="orders/:id" element={<OrderTrackingPage />} />
             <Route path="login" element={<AuthPage />} />
             <Route path="signup" element={<AuthPage mode="signup" />} />
+            <Route element={<RequireAccount />}>
+              <Route path="account" element={<AccountPage />} />
+              <Route path="orders" element={<OrdersPage />} />
+              <Route path="orders/:id" element={<OrderTrackingPage />} />
+              <Route path="checkout" element={<CheckoutPage />} />
+            </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
