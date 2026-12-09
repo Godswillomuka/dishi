@@ -8,8 +8,10 @@ import { ShoppingProvider } from "./context/ShoppingContext";
 import Home from "./pages/Home";
 import AuthPage from "./pages/AuthPage";
 import CheckoutPage from "./pages/CheckoutPage";
+import DealsPage from "./pages/DealsPage";
 import MenuPage from "./pages/MenuPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import OrdersPage from "./pages/OrdersPage";
 import OrderTrackingPage from "./pages/OrderTrackingPage";
 import RestaurantDetailPage from "./pages/RestaurantDetailPage";
 import RestaurantsPage from "./pages/RestaurantsPage";
@@ -38,6 +40,8 @@ export default function App() {
             <Route path="restaurants" element={<RestaurantsPage />} />
             <Route path="restaurants/:slug" element={<RestaurantDetailPage />} />
             <Route path="menu" element={<MenuPage />} />
+            <Route path="deals" element={<DealsPage />} />
+            <Route path="orders" element={<OrdersPage />} />
             <Route path="checkout" element={<CheckoutPage />} />
             <Route path="orders/:id" element={<OrderTrackingPage />} />
             <Route path="login" element={<AuthPage />} />

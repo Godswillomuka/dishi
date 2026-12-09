@@ -10,7 +10,7 @@ function itemPrice(item) {
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
-  const { clearCart, items, notify } = useShopping();
+  const { clearCart, items, notify, recordOrder } = useShopping();
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -38,6 +38,7 @@ export default function CheckoutPage() {
       payment,
       placedAt: new Date().toISOString(),
     };
+    recordOrder(order);
     clearCart();
     navigate(`/orders/${orderId}`, { state: order });
   }

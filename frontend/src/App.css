@@ -328,6 +328,32 @@
 .menu-toolbar h2 { margin: 0; color: #141414; font-size: 21px; font-weight: 800; }
 .listing-summary > span,
 .menu-toolbar p { color: #6b7280; font-size: 12px; }
+.deal-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0 0 44px; }
+.deal-highlight {
+  display: flex;
+  min-height: 170px;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid #e6efd9;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f7fbea, #fff);
+}
+.deal-highlight-value { border-color: #eee8d8; background: linear-gradient(135deg, #fffaf0, #fff); }
+.deal-icon { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border-radius: 14px; background: #eaf5d9; color: #4d7c0f; }
+.deal-highlight-value .deal-icon { background: #fff0cf; color: #a16207; }
+.deal-highlight > div { flex: 1; }
+.deal-highlight .eyebrow { margin-bottom: 8px; }
+.deal-highlight h2 { margin: 0; color: #141414; font-size: 19px; font-weight: 850; letter-spacing: -.3px; }
+.deal-highlight p:last-child { margin: 8px 0 0; color: #6b7280; font-size: 12px; line-height: 1.5; }
+.deal-highlight > a { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 50%; background: #fff; color: #365314; box-shadow: 0 4px 14px rgba(20,20,20,.07); }
+.deal-meals-section { margin-top: 40px; }
+.deal-demo-note { margin: 24px 0 0; color: #9ca3af; font-size: 11px; }
+.orders-empty { max-width: 720px; margin: 45px auto; }
+.orders-empty-icon { display: grid; width: 60px; height: 60px; place-items: center; border-radius: 50%; background: #f1f9e6; color: #65a30d; }
+.orders-empty .eyebrow { margin: 0; }
+.orders-empty .button { margin-top: 8px; }
+.orders-empty > small { color: #9ca3af; font-size: 10px; }
 .load-more-wrap { display: flex; justify-content: center; padding-top: 30px; }
 .load-more-button {
   min-height: 46px;
@@ -500,6 +526,7 @@
 .form-field textarea { min-height: 82px; resize: vertical; }
 .form-field input:focus,
 .form-field textarea:focus { border-color: #84cc16; box-shadow: 0 0 0 3px rgba(132,204,22,.12); }
+.form-field-hint { color: #9ca3af; font-size: 10px; font-weight: 450; line-height: 1.5; }
 .optional-label { color: #9ca3af; font-size: 11px; font-weight: 500; }
 .payment-options { display: grid; gap: 10px; }
 .payment-option {
@@ -666,7 +693,7 @@
 @keyframes toast-in { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
 @media (max-width: 1050px) {
-  .menu-meal-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .app-page .menu-meal-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .checkout-layout { grid-template-columns: minmax(0,1.1fr) minmax(280px,.9fr); gap: 16px; }
   .auth-form-side { padding-inline: 34px; }
 }
@@ -677,6 +704,7 @@
   .app-page .meal-grid,
   .app-page .menu-meal-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
   .app-page .store-meal-grid { gap: 12px; }
+  .deal-highlights { grid-template-columns: 1fr; }
   .filter-toolbar { flex-wrap: wrap; }
   .filter-pills { flex-basis: 100%; }
   .checkout-layout, .tracking-layout { grid-template-columns: 1fr; }

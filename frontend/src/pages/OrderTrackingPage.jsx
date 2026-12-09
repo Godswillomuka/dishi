@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { Bike, Check, Clock, CookingPot, House, MapPin } from "lucide-react";
+import { useShopping } from "../context/ShoppingContext";
 import { formatCurrency } from "../utils/formatCurrency";
 
 const ORDER_STEPS = [
@@ -13,6 +14,8 @@ const ORDER_STEPS = [
 export default function OrderTrackingPage() {
   const { id } = useParams();
   const { state: order } = useLocation();
+  const { lastOrder } = useShopping();
+  const currentOrder = order ?? (lastOrder?.id === id ? lastOrder : null);
   const [activeStep, setActiveStep] = useState(0);
 
   useEffect(() => {
@@ -65,10 +68,10 @@ export default function OrderTrackingPage() {
 
         <aside className="tracking-panel tracking-order-summary">
           <p className="eyebrow">ORDER SUMMARY</p>
-          <h2>{order?.items?.length ? "What’s cooking" : "Order placed"}</h2>
-          {order?.items?.length ? (
+          <h2>{currentOrder?.items?.length ? "What’s cooking" : "Order placed"}</h2>
+          {currentOrder?.items?.length ? (
             <div className="tracking-order-lines">
-              {order.items.map((item) => (
+              {currentOrder.items.map((item) => (
                 <div className="tracking-order-line" key={item.key}>
                   <span>{item.quantity} × {item.meal.name}</span>
                   <strong>{formatCurrency(
@@ -80,16 +83,16 @@ export default function OrderTrackingPage() {
           ) : (
             <p className="tracking-summary-copy">Your order reference is ready. Keep it handy if you contact support.</p>
           )}
-          {order?.address && (
+          {currentOrder?.address && (
             <div className="tracking-address">
               <MapPin size={16} />
-              <div><small>Delivering to</small><strong>{order.address}</strong></div>
+              <div><small>Delivering to</small><strong>{currentOrder.address}</strong></div>
             </div>
           )}
-          {order && (
+          {currentOrder && (
             <div className="tracking-total">
-              <span>Paid with {order.payment === "mpesa" ? "M-Pesa" : order.payment === "cash" ? "Cash on Delivery" : "Card"}</span>
-              <strong>{formatCurrency(order.subtotal + order.deliveryFee)}</strong>
+              <span>Paid with {currentOrder.payment === "mpesa" ? "M-Pesa" : currentOrder.payment === "cash" ? "Cash on Delivery" : "Card"}</span>
+              <strong>{formatCurrency(currentOrder.subtotal + currentOrder.deliveryFee)}</strong>
             </div>
           )}
           <Link className="button button-outline tracking-home-link" to="/restaurants">Explore more restaurants</Link>

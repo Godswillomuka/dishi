@@ -15,6 +15,7 @@ export function ShoppingProvider({ children }) {
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
+  const [lastOrder, setLastOrder] = useState(null);
   const toastTimer = useRef(null);
 
   const notify = useCallback((message) => {
@@ -64,6 +65,7 @@ export function ShoppingProvider({ children }) {
   }, []);
 
   const clearCart = useCallback(() => setItems([]), []);
+  const recordOrder = useCallback((order) => setLastOrder(order), []);
 
   const toggleFavorite = useCallback((meal) => {
     const wasSaved = favorites.has(meal.id);
@@ -90,10 +92,12 @@ export function ShoppingProvider({ children }) {
         isCartOpen,
         activeMeal,
         toastMessage,
+        lastOrder,
         addItem,
         changeQuantity,
         removeItem,
         clearCart,
+        recordOrder,
         toggleFavorite,
         notify,
         openCart: () => setCartOpen(true),

@@ -11,7 +11,9 @@ export default function AuthPage({ mode = "login" }) {
 
   function submitAuth(event) {
     event.preventDefault();
-    notify(isSignup ? "Your demo account is ready to set up" : "Demo sign-in is ready to connect");
+    notify(isSignup
+      ? "Demo only: no account was created and no verification message was sent"
+      : "Demo only: sign-in is not connected, so credentials were not checked");
   }
 
   return (
@@ -36,6 +38,9 @@ export default function AuthPage({ mode = "login" }) {
                 required
                 value={identity}
               />
+              <small className="form-field-hint">
+                Enter either an email address or a phone number with country code. This demo does not send email or SMS verification.
+              </small>
             </label>
             <label className="form-field">
               Password

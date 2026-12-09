@@ -8,21 +8,25 @@ import {
   Phone,
   MapPin,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import "./Footer.css";
 
 const quickLinks = [
-  { name: "Home", href: "#home" },
-  { name: "Restaurants", href: "#restaurants" },
-  { name: "Menu", href: "#menu" },
+  { name: "Home", to: "/" },
+  { name: "Restaurants", to: "/restaurants" },
+  { name: "Menu", to: "/menu" },
+  { name: "Deals", to: "/deals" },
   { name: "About Us", href: "#about" },
   { name: "Contact", href: "#contact" },
 ];
 
 const supportLinks = [
   { name: "Help Center", href: "#help" },
-  { name: "Track Order", href: "#track-order" },
+  { name: "Track Order", to: "/orders" },
   { name: "FAQs", href: "#faqs" },
+  { name: "Partner Restaurant", href: "mailto:hello@dishi.com?subject=Restaurant%20partnership" },
+  { name: "Become a Rider", href: "mailto:hello@dishi.com?subject=Rider%20partnership" },
   { name: "Privacy Policy", href: "#privacy" },
   { name: "Terms & Conditions", href: "#terms" },
 ];
@@ -88,10 +92,10 @@ function Footer() {
           <div className="footer-column">
             <h3>Quick Links</h3>
 
-            {quickLinks.map((link) => (
-              <a href={link.href} key={link.name}>
-                {link.name}
-              </a>
+            {quickLinks.map((link) => link.to ? (
+              <Link to={link.to} key={link.name}>{link.name}</Link>
+            ) : (
+              <a href={link.href} key={link.name}>{link.name}</a>
             ))}
           </div>
 
@@ -99,10 +103,10 @@ function Footer() {
           <div className="footer-column">
             <h3>Customer Support</h3>
 
-            {supportLinks.map((link) => (
-              <a href={link.href} key={link.name}>
-                {link.name}
-              </a>
+            {supportLinks.map((link) => link.to ? (
+              <Link to={link.to} key={link.name}>{link.name}</Link>
+            ) : (
+              <a href={link.href} key={link.name}>{link.name}</a>
             ))}
           </div>
 
