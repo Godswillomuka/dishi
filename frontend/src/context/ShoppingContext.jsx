@@ -11,12 +11,47 @@ const DEMO_ACCOUNTS_KEY = "dishi-demo-accounts";
 const DEMO_SESSION_KEY = "dishi-demo-session";
 const ShoppingContext = createContext(null);
 
+function loadDemoAccounts() {
+  const savedAccounts = window.localStorage.getItem(DEMO_ACCOUNTS_KEY);
+  if (!savedAccounts) return {};
+
+  const parsedAccounts = JSON.parse(savedAccounts);
+  return Object.fromEntries(
+    Object.entries(parsedAccounts).map(([identity, account]) => [
+      identity,
+      {
+        ...account,
+        username: account.username || account.displayName || "Dishi member",
+        emailVerified: account.emailVerified ?? true,
+        walletTransactions: account.walletTransactions ?? [],
+        orders: account.orders ?? [],
+        notifications: account.notifications ?? [],
+        notificationsReadAt: account.notificationsReadAt ?? null,
+      },
+    ]),
+  );
+}
+
+function withNotification(account, message) {
+  const readAt = account.notificationsReadAt ? Date.parse(account.notificationsReadAt) : 0;
+  const createdAt = new Date(Math.max(Date.now(), Number.isFinite(readAt) ? readAt + 1 : 0)).toISOString();
+
+  return {
+    ...account,
+    notifications: [
+      {
+        id: `notification-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        message,
+        createdAt,
+      },
+      ...(account.notifications ?? []),
+    ].slice(0, 20),
+  };
+}
+
 export function ShoppingProvider({ children }) {
   const [items, setItems] = useState([]);
-  const [accounts, setAccounts] = useState(() => {
-    const savedAccounts = window.localStorage.getItem(DEMO_ACCOUNTS_KEY);
-    return savedAccounts ? JSON.parse(savedAccounts) : {};
-  });
+  const [accounts, setAccounts] = useState(loadDemoAccounts);
   const [activeIdentity, setActiveIdentity] = useState(
     () => window.localStorage.getItem(DEMO_SESSION_KEY) ?? "",
   );
@@ -28,6 +63,12 @@ export function ShoppingProvider({ children }) {
   const toastTimer = useRef(null);
   const account = accounts[activeIdentity] ?? null;
   const isAuthenticated = Boolean(account);
+  const unreadNotifications = account
+    ? account.notifications.filter((notification) =>
+      !account.notificationsReadAt
+      || new Date(notification.createdAt) > new Date(account.notificationsReadAt),
+    ).length
+    : 0;
 
   const notify = useCallback((message) => {
     setToastMessage(message);
@@ -50,25 +91,41 @@ export function ShoppingProvider({ children }) {
     }
   }, [activeIdentity, accounts]);
 
-  const createDemoAccount = useCallback((identity) => {
+  const createDemoAccount = useCallback((identity, username) => {
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
-    if (!normalizedIdentity || accounts[normalizedIdentity]) return false;
+    const normalizedUsername = username.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentity)) {
+      return { success: false, reason: "invalid-email" };
+    }
+    if (!/^[a-zA-Z0-9._-]{3,24}$/.test(normalizedUsername)) {
+      return { success: false, reason: "invalid-username" };
+    }
+    if (accounts[normalizedIdentity]) {
+      return { success: false, reason: "email-taken" };
+    }
+    if (Object.values(accounts).some(
+      (savedAccount) => savedAccount.username.toLowerCase() === normalizedUsername.toLowerCase(),
+    )) {
+      return { success: false, reason: "username-taken" };
+    }
 
-    const displayName = normalizedIdentity.includes("@")
-      ? normalizedIdentity.split("@")[0]
-      : "Dishi member";
+    const newAccount = withNotification({
+      identity: normalizedIdentity,
+      username: normalizedUsername,
+      displayName: normalizedUsername,
+      emailVerified: false,
+      walletBalance: 0,
+      walletTransactions: [],
+      orders: [],
+      notifications: [],
+      notificationsReadAt: null,
+    }, "Welcome to Dishi. Verify your email to unlock ordering.");
     setAccounts((currentAccounts) => ({
       ...currentAccounts,
-      [normalizedIdentity]: {
-        identity: normalizedIdentity,
-        displayName,
-        walletBalance: 0,
-        walletTransactions: [],
-        orders: [],
-      },
+      [normalizedIdentity]: newAccount,
     }));
     setActiveIdentity(normalizedIdentity);
-    return true;
+    return { success: true };
   }, [accounts]);
 
   const signInDemoAccount = useCallback((identity) => {
@@ -80,6 +137,91 @@ export function ShoppingProvider({ children }) {
 
   const signOutDemoAccount = useCallback(() => setActiveIdentity(""), []);
 
+  const updateDemoProfile = useCallback(({ identity, username }) => {
+    if (!account) return { success: false, reason: "not-signed-in" };
+
+    const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
+    const normalizedUsername = username.trim();
+    if (!/^[a-zA-Z0-9._-]{3,24}$/.test(normalizedUsername)) {
+      return { success: false, reason: "invalid-username" };
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentity)) {
+      return { success: false, reason: "invalid-email" };
+    }
+    if (Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
+      savedIdentity !== activeIdentity
+      && savedAccount.username.toLowerCase() === normalizedUsername.toLowerCase(),
+    )) {
+      return { success: false, reason: "username-taken" };
+    }
+    if (normalizedIdentity !== activeIdentity && accounts[normalizedIdentity]) {
+      return { success: false, reason: "email-taken" };
+    }
+
+    const emailChangeRequested = normalizedIdentity !== activeIdentity;
+    const updatedAccount = withNotification({
+      ...account,
+      username: normalizedUsername,
+      displayName: normalizedUsername,
+      ...(emailChangeRequested ? { pendingIdentity: normalizedIdentity } : {}),
+    }, emailChangeRequested
+      ? "Profile name updated. Confirm your new email to apply the address change."
+      : "Your profile details were updated.");
+
+    setAccounts((currentAccounts) => ({
+      ...currentAccounts,
+      [activeIdentity]: updatedAccount,
+    }));
+    return { success: true, emailChangeRequested };
+  }, [account, accounts, activeIdentity]);
+
+  const verifyDemoEmail = useCallback(() => {
+    if (!account || account.emailVerified) return false;
+    setAccounts((currentAccounts) => ({
+      ...currentAccounts,
+      [activeIdentity]: withNotification({
+        ...currentAccounts[activeIdentity],
+        emailVerified: true,
+      }, "Your email was marked verified in this demo."),
+    }));
+    return true;
+  }, [account, activeIdentity]);
+
+  const confirmDemoEmailChange = useCallback(() => {
+    if (!account?.pendingIdentity || accounts[account.pendingIdentity]) return false;
+
+    const nextIdentity = account.pendingIdentity;
+    setAccounts((currentAccounts) => {
+      const currentAccount = currentAccounts[activeIdentity];
+      if (!currentAccount?.pendingIdentity || currentAccounts[currentAccount.pendingIdentity]) {
+        return currentAccounts;
+      }
+
+      const { pendingIdentity, ...savedAccount } = currentAccount;
+      const updatedAccount = withNotification({
+        ...savedAccount,
+        identity: pendingIdentity,
+        emailVerified: true,
+      }, "Your email address was changed in this demo.");
+      const remainingAccounts = { ...currentAccounts };
+      delete remainingAccounts[activeIdentity];
+      return { ...remainingAccounts, [pendingIdentity]: updatedAccount };
+    });
+    setActiveIdentity(nextIdentity);
+    return true;
+  }, [account, accounts, activeIdentity]);
+
+  const markNotificationsRead = useCallback(() => {
+    if (!account || unreadNotifications === 0) return;
+    setAccounts((currentAccounts) => ({
+      ...currentAccounts,
+      [activeIdentity]: {
+        ...currentAccounts[activeIdentity],
+        notificationsReadAt: new Date().toISOString(),
+      },
+    }));
+  }, [account, activeIdentity, unreadNotifications]);
+
   const addWalletFunds = useCallback((amount) => {
     if (!account || !Number.isFinite(amount) || amount <= 0) return false;
     setAccounts((currentAccounts) => {
@@ -87,7 +229,7 @@ export function ShoppingProvider({ children }) {
       if (!currentAccount) return currentAccounts;
       return {
         ...currentAccounts,
-        [activeIdentity]: {
+        [activeIdentity]: withNotification({
           ...currentAccount,
           walletBalance: currentAccount.walletBalance + amount,
           walletTransactions: [
@@ -100,7 +242,7 @@ export function ShoppingProvider({ children }) {
             },
             ...currentAccount.walletTransactions,
           ],
-        },
+        }, `Demo wallet topped up by KSh ${amount.toLocaleString()}.`),
       };
     });
     return true;
@@ -115,7 +257,7 @@ export function ShoppingProvider({ children }) {
       if (!currentAccount || currentAccount.walletBalance < amount) return currentAccounts;
       return {
         ...currentAccounts,
-        [activeIdentity]: {
+        [activeIdentity]: withNotification({
           ...currentAccount,
           walletBalance: currentAccount.walletBalance - amount,
           walletTransactions: [
@@ -128,7 +270,7 @@ export function ShoppingProvider({ children }) {
             },
             ...currentAccount.walletTransactions,
           ],
-        },
+        }, `Wallet payment of KSh ${amount.toLocaleString()} recorded in this demo.`),
       };
     });
     return true;
@@ -198,10 +340,10 @@ export function ShoppingProvider({ children }) {
       if (!currentAccount) return currentAccounts;
       return {
         ...currentAccounts,
-        [activeIdentity]: {
+        [activeIdentity]: withNotification({
           ...currentAccount,
           orders: [historyOrder, ...currentAccount.orders],
-        },
+        }, `Order ${order.id} was placed.`),
       };
     });
   }, [activeIdentity]);
@@ -220,6 +362,7 @@ export function ShoppingProvider({ children }) {
         account,
         isAuthenticated,
         walletBalance: account?.walletBalance ?? 0,
+        unreadNotifications,
         favorites,
         isCartOpen,
         activeMeal,
@@ -233,6 +376,10 @@ export function ShoppingProvider({ children }) {
         createDemoAccount,
         signInDemoAccount,
         signOutDemoAccount,
+        updateDemoProfile,
+        verifyDemoEmail,
+        confirmDemoEmailChange,
+        markNotificationsRead,
         addWalletFunds,
         debitWallet,
         requestFavoriteAccess,

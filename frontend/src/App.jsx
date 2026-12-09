@@ -46,6 +46,15 @@ function RequireAccount() {
     : <Navigate to="/signup" replace state={{ from: location }} />;
 }
 
+function RequireVerifiedEmail() {
+  const { account } = useShopping();
+  const location = useLocation();
+
+  return account?.emailVerified
+    ? <Outlet />
+    : <Navigate to="/account" replace state={{ from: location, verifyEmail: true }} />;
+}
+
 function AppLayout() {
   return (
     <div className="app-shell">
@@ -75,9 +84,11 @@ export default function App() {
             <Route path="signup" element={<AuthPage mode="signup" />} />
             <Route element={<RequireAccount />}>
               <Route path="account" element={<AccountPage />} />
-              <Route path="orders" element={<OrdersPage />} />
-              <Route path="orders/:id" element={<OrderTrackingPage />} />
-              <Route path="checkout" element={<CheckoutPage />} />
+              <Route element={<RequireVerifiedEmail />}>
+                <Route path="orders" element={<OrdersPage />} />
+                <Route path="orders/:id" element={<OrderTrackingPage />} />
+                <Route path="checkout" element={<CheckoutPage />} />
+              </Route>
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

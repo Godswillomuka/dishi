@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { KeyRound, LockKeyhole, LogIn, UserPlus, UserRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound, LockKeyhole, LogIn, UserPlus, UserRound } from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
 
 function GoogleIcon() {
@@ -20,22 +20,39 @@ export default function AuthPage({ mode = "login" }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [identity, setIdentity] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [formError, setFormError] = useState("");
 
   function submitAuth(event) {
     event.preventDefault();
-    const success = isSignup
-      ? createDemoAccount(identity)
-      : signInDemoAccount(identity);
-
-    if (!success) {
-      notify(isSignup
-        ? "A demo account with this email or phone already exists in this browser. Log in instead."
-        : "No demo account with this email or phone exists in this browser. Sign up first.");
+    if (isSignup && password !== confirmPassword) {
+      setFormError("Your passwords do not match.");
       return;
     }
 
+    const result = isSignup
+      ? createDemoAccount(identity, username)
+      : { success: signInDemoAccount(identity), reason: "account-not-found" };
+
+    if (!result.success) {
+      const errorMessages = {
+        "invalid-email": "Enter a valid email address.",
+        "invalid-username": "Use 3–24 letters, numbers, dots, underscores or hyphens for your username.",
+        "email-taken": "An account with this email already exists in this browser. Log in instead.",
+        "username-taken": "That username is already in use.",
+        "account-not-found": "No demo account with this email or phone exists in this browser. Sign up first.",
+      };
+      setFormError(errorMessages[result.reason] ?? "We could not continue. Check your details and try again.");
+      return;
+    }
+
+    setFormError("");
     notify(isSignup
-      ? "Demo account created. No real account or verification message was sent."
+      ? "Demo account created. No verification email was sent; confirm your email from the dashboard."
       : "Signed in to your local demo account. Passwords are not checked.");
     navigate(location.state?.from?.pathname ?? "/account", { replace: true });
   }
@@ -71,36 +88,93 @@ export default function AuthPage({ mode = "login" }) {
           </p>
 
           <form className="auth-form" onSubmit={submitAuth}>
+            {isSignup && (
+              <label className="form-field">
+                Username
+                <span className="auth-input-wrap">
+                  <UserRound size={17} aria-hidden="true" />
+                  <input
+                    autoComplete="nickname"
+                    maxLength={24}
+                    minLength={3}
+                    onChange={(event) => setUsername(event.target.value)}
+                    placeholder="e.g. hungryfoodie"
+                    required
+                    value={username}
+                  />
+                </span>
+                <small className="form-field-hint">3–24 letters, numbers, dots, underscores or hyphens.</small>
+              </label>
+            )}
             <label className="form-field">
-              Email or phone number
+              {isSignup ? "Email address" : "Email or phone number"}
               <span className="auth-input-wrap">
-                <UserRound size={17} aria-hidden="true" />
                 <input
                   autoComplete="username"
                   onChange={(event) => setIdentity(event.target.value)}
-                  placeholder="you@example.com or +254..."
+                  placeholder={isSignup ? "you@example.com" : "you@example.com or +254..."}
                   required
+                  type={isSignup ? "email" : "text"}
                   value={identity}
                 />
               </span>
-              <small className="form-field-hint">
-                Use an email or a phone number with country code. This preview does not send email or SMS verification.
-              </small>
+              {isSignup && (
+                <small className="form-field-hint">
+                  Email verification is a demo step; this preview does not send email.
+                </small>
+              )}
             </label>
-            <label className="form-field">
-              Password
+            <div className="form-field">
+              <label htmlFor="auth-password">Password</label>
               <span className="auth-input-wrap">
                 <LockKeyhole size={17} aria-hidden="true" />
                 <input
                   autoComplete={isSignup ? "new-password" : "current-password"}
+                  id="auth-password"
                   minLength={8}
+                  onChange={(event) => setPassword(event.target.value)}
                   placeholder="At least 8 characters"
                   required
-                  type="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
                 />
+                <button
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="auth-password-toggle"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  type="button"
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
               </span>
               <small className="form-field-hint">Demo only: passwords are not validated or stored.</small>
-            </label>
+            </div>
+            {isSignup && (
+              <div className="form-field">
+                <label htmlFor="auth-confirm-password">Confirm password</label>
+                <span className="auth-input-wrap">
+                  <LockKeyhole size={17} aria-hidden="true" />
+                  <input
+                    autoComplete="new-password"
+                    id="auth-confirm-password"
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    placeholder="Enter your password again"
+                    required
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                  />
+                  <button
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                    className="auth-password-toggle"
+                    onClick={() => setShowConfirmPassword((visible) => !visible)}
+                    type="button"
+                  >
+                    {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </span>
+              </div>
+            )}
+            {formError && <p className="auth-form-error" role="alert">{formError}</p>}
             {!isSignup && (
               <button
                 className="forgot-password"

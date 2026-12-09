@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { LogIn, Search, ShoppingBag, UserPlus, UserRound } from "lucide-react";
+import { Bell, LogIn, Search, ShoppingBag, UserPlus } from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
 import "./SiteHeader.css";
 
@@ -18,11 +18,20 @@ export default function SiteHeader() {
   const searchInputRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, itemCount, openCart } = useShopping();
+  const {
+    account,
+    isAuthenticated,
+    itemCount,
+    markNotificationsRead,
+    openCart,
+    unreadNotifications,
+  } = useShopping();
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
     setQuery(new URLSearchParams(location.search).get("q") ?? "");
     setIsSearchOpen(false);
+    setNotificationsOpen(false);
   }, [location.pathname, location.search]);
 
   function submitSearch(event) {
@@ -85,10 +94,61 @@ export default function SiteHeader() {
             {itemCount > 0 && <span className="site-cart-count">{itemCount}</span>}
           </button>
           {isAuthenticated ? (
-            <NavLink aria-label="My account" className="site-account-link" to="/account">
-              <UserRound size={16} aria-hidden="true" />
-              <span>Account</span>
-            </NavLink>
+            <>
+              <div className="site-notifications">
+                <button
+                  aria-expanded={notificationsOpen}
+                  aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ""}`}
+                  className="site-notification-button"
+                  onClick={() => {
+                    const willOpen = !notificationsOpen;
+                    setNotificationsOpen(willOpen);
+                    if (willOpen) markNotificationsRead();
+                  }}
+                  type="button"
+                >
+                  <Bell size={19} aria-hidden="true" />
+                  {unreadNotifications > 0 && (
+                    <span className="site-notification-count">
+                      {unreadNotifications > 9 ? "9+" : unreadNotifications}
+                    </span>
+                  )}
+                </button>
+                {notificationsOpen && (
+                  <section aria-label="Account notifications" className="site-notification-panel">
+                    <header>
+                      <strong>Notifications</strong>
+                      <span>Recent account activity</span>
+                    </header>
+                    {account.notifications.length > 0 ? (
+                      <ul>
+                        {account.notifications.slice(0, 6).map((notification) => (
+                          <li key={notification.id}>
+                            <span className="site-notification-marker" />
+                            <div>
+                              <p>{notification.message}</p>
+                              <time dateTime={notification.createdAt}>
+                                {new Date(notification.createdAt).toLocaleString()}
+                              </time>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="site-notification-empty">You’re all caught up.</p>
+                    )}
+                  </section>
+                )}
+              </div>
+              <NavLink
+                aria-label={`My account, ${account.username}`}
+                className="site-account-link"
+                to="/account"
+              >
+                <img alt="" src="/profile-avatar.svg" />
+                <span>{account.username}</span>
+              </NavLink>
+            </>
           ) : (
             <>
               <NavLink aria-label="Log in" className="site-login-link" to="/login">
