@@ -335,12 +335,16 @@ export function ShoppingProvider({ children }) {
 
   useEffect(() => {
     if (cartLoadFailed.current) return;
+    let notificationTimer;
     try {
       window.localStorage.setItem(DEMO_CART_KEY, JSON.stringify(items));
     } catch (error) {
       console.error("Unable to save the Dishi cart.", error);
-      notify("Your cart could not be saved on this device.");
+      notificationTimer = window.setTimeout(() => {
+        notify("Your cart could not be saved on this device.");
+      }, 0);
     }
+    return () => window.clearTimeout(notificationTimer);
   }, [items, notify]);
 
   useEffect(() => {

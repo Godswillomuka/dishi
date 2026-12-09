@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "rea
 import CartDrawer from "./components/CartDrawer";
 import FloatingCartButton from "./components/FloatingCartButton";
 import Footer from "./components/Footer";
+import MobileBottomNav from "./components/MobileBottomNav";
 import MealDetailModal from "./components/MealDetailModal";
 import SiteHeader from "./components/SiteHeader";
 import ToastViewport from "./components/ToastViewport";
@@ -78,6 +79,7 @@ function AppLayout() {
       <SiteHeader />
       <Outlet />
       <Footer />
+      <MobileBottomNav />
       <FloatingCartButton />
       <CartDrawer />
       <MealDetailModal />

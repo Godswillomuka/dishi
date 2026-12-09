@@ -1,9 +1,5 @@
 
 import {
-  Users,
-  Camera,
-  Send,
-  Play,
   Mail,
   Phone,
   MapPin,
@@ -48,39 +44,63 @@ function Footer() {
 
             <div className="footer-socials">
               <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Facebook"
-              >
-                <Users />
-              </a>
-
-              <a
-                href="https://instagram.com"
+                href="https://www.instagram.com/"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Instagram"
               >
-                <Camera />
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                  <defs>
+                    <linearGradient id="footer-instagram-gradient" x1="3" y1="21" x2="21" y2="3" gradientUnits="userSpaceOnUse">
+                      <stop stopColor="#ffdc80" />
+                      <stop offset=".5" stopColor="#f77737" />
+                      <stop offset="1" stopColor="#c13584" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="3" y="3" width="18" height="18" rx="5" stroke="url(#footer-instagram-gradient)" strokeWidth="2.3" />
+                  <circle cx="12" cy="12" r="4" stroke="url(#footer-instagram-gradient)" strokeWidth="2.3" />
+                  <circle cx="17.5" cy="6.7" r="1.2" fill="#c13584" />
+                </svg>
               </a>
 
               <a
-                href="https://twitter.com"
+                href="https://www.tiktok.com/"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Twitter"
+                aria-label="TikTok"
               >
-                <Send />
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M14.2 3h3.1c.3 2 1.6 3.4 3.7 3.9v3.3a9.3 9.3 0 0 1-3.7-1.1v6.3a6.2 6.2 0 1 1-6.2-6.2c.4 0 .8 0 1.2.1v3.4a2.9 2.9 0 1 0 1.9 2.7V3Z" fill="#25f4ee" transform="translate(-1 0)" />
+                  <path d="M14.2 3h3.1c.3 2 1.6 3.4 3.7 3.9v3.3a9.3 9.3 0 0 1-3.7-1.1v6.3a6.2 6.2 0 1 1-6.2-6.2c.4 0 .8 0 1.2.1v3.4a2.9 2.9 0 1 0 1.9 2.7V3Z" fill="#fe2c55" transform="translate(1 0)" />
+                  <path d="M14.2 3h3.1c.3 2 1.6 3.4 3.7 3.9v3.3a9.3 9.3 0 0 1-3.7-1.1v6.3a6.2 6.2 0 1 1-6.2-6.2c.4 0 .8 0 1.2.1v3.4a2.9 2.9 0 1 0 1.9 2.7V3Z" fill="#fff" />
+                </svg>
               </a>
 
               <a
-                href="https://youtube.com"
+                href="https://www.reddit.com/"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="YouTube"
+                aria-label="Reddit"
               >
-                <Play />
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
+                  <path d="M4.8 11.3c-.8-1-2.4-.5-2.4.8 0 1.1 1.1 1.8 2.3 1.6M19.2 11.3c.8-1 2.4-.5 2.4.8 0 1.1-1.1 1.8-2.3 1.6" />
+                  <ellipse cx="12" cy="13.6" rx="7.5" ry="6.1" />
+                  <circle cx="9.3" cy="12.8" r=".8" fill="currentColor" stroke="none" />
+                  <circle cx="14.7" cy="12.8" r=".8" fill="currentColor" stroke="none" />
+                  <path d="M9.3 16c1.5 1.2 3.9 1.2 5.4 0M14.5 7.5l1-4 3 1" />
+                  <circle cx="19" cy="5.5" r="1.6" />
+                </svg>
+              </a>
+
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Facebook"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z" fill="currentColor" />
+                </svg>
               </a>
             </div>
           </div>

@@ -988,9 +988,13 @@ html.auth-route #root { height: 100dvh; min-height: 0; overflow: hidden; }
   .order-summary { position: static; }
 }
 
+@media (max-width: 1100px) {
+  .floating-cart-button { bottom: calc(90px + env(safe-area-inset-bottom)); }
+}
+
 @media (max-width: 600px) {
   .app-page { padding: 28px 20px 44px; }
-  .floating-cart-button { bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 42px; padding-inline: 15px; font-size: 11px; }
+  .floating-cart-button { bottom: calc(90px + env(safe-area-inset-bottom)); min-height: 42px; padding-inline: 15px; font-size: 11px; }
   .account-page-heading { align-items: flex-start; flex-direction: column; }
   .account-page-heading > div { align-items: flex-start; }
   .account-profile-avatar { width: 58px; height: 58px; flex-basis: 58px; }
@@ -1000,6 +1004,7 @@ html.auth-route #root { height: 100dvh; min-height: 0; overflow: hidden; }
   .account-verification-banner .button { margin-left: 34px; }
   .account-wallet-panel,
   .account-profile-panel,
+  .account-favorites-section,
   .account-orders-section,
   .account-wallet-activity { padding: 17px; }
   .account-empty-orders { flex-wrap: wrap; }
