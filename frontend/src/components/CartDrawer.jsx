@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
-import { useShopping } from "../context/ShoppingContext";
+import { useShopping } from "../context/useShopping";
 import { formatCurrency } from "../utils/formatCurrency";
 
 function getUnitPrice(item) {

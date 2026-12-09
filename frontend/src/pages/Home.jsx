@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES, MEALS, RESTAURANTS } from "../data/catalog";
 import { MealCard, RestaurantCard } from "../components/cards/Cards";
-import { useShopping } from "../context/ShoppingContext";
+import { useShopping } from "../context/useShopping";
 import "./Home.css";
 
 const STEPS = [

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { Bike, Check, Clock, CookingPot, House, MapPin, Star } from "lucide-react";
-import { useShopping } from "../context/ShoppingContext";
+import { useShopping } from "../context/useShopping";
 import { formatCurrency } from "../utils/formatCurrency";
 
 const ORDER_STEPS = [
@@ -26,20 +26,26 @@ export default function OrderTrackingPage() {
   const reviewPending = currentOrder?.status === "delivered"
     && !currentOrder.reviewPromptDismissed
     && !(account.reviewedOrderIds ?? []).includes(id);
-  const [isReviewPromptOpen, setReviewPromptOpen] = useState(false);
-  const [reviewRating, setReviewRating] = useState(0);
-  const [reviewComment, setReviewComment] = useState("");
-
-  useEffect(() => {
-    setReviewPromptOpen(Boolean(reviewPending));
-    setReviewRating(0);
-    setReviewComment("");
-  }, [id, reviewPending]);
+  const isReviewPromptOpen = Boolean(reviewPending);
+  const [reviewDraft, setReviewDraft] = useState(() => ({ orderId: id, rating: 0, comment: "" }));
+  const activeReviewDraft = reviewDraft.orderId === id
+    ? reviewDraft
+    : { orderId: id, rating: 0, comment: "" };
+  const reviewRating = activeReviewDraft.rating;
+  const reviewComment = activeReviewDraft.comment;
 
   const ActiveIcon = ORDER_STEPS[activeStep].icon;
 
+  function updateReviewDraft(changes) {
+    setReviewDraft((currentDraft) => ({
+      orderId: id,
+      rating: currentDraft.orderId === id ? currentDraft.rating : 0,
+      comment: currentDraft.orderId === id ? currentDraft.comment : "",
+      ...changes,
+    }));
+  }
+
   function closeReviewPrompt() {
-    setReviewPromptOpen(false);
     dismissOrderReview(id);
   }
 
@@ -144,7 +150,6 @@ export default function OrderTrackingPage() {
         <div className="review-prompt-layer">
           <section
             aria-labelledby="review-prompt-title"
-            aria-modal="true"
             className="review-prompt"
             role="dialog"
           >
@@ -161,7 +166,7 @@ export default function OrderTrackingPage() {
                       aria-pressed={reviewRating === rating}
                       className={rating <= reviewRating ? "selected" : ""}
                       key={rating}
-                      onClick={() => setReviewRating(rating)}
+                      onClick={() => updateReviewDraft({ rating })}
                       type="button"
                     >
                       <Star size={30} />
@@ -173,7 +178,7 @@ export default function OrderTrackingPage() {
                 Feedback <span>(optional)</span>
                 <textarea
                   maxLength={500}
-                  onChange={(event) => setReviewComment(event.target.value)}
+                  onChange={(event) => updateReviewDraft({ comment: event.target.value })}
                   placeholder="What did you enjoy?"
                   value={reviewComment}
                 />

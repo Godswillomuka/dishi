@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
-import { useShopping } from "../context/ShoppingContext";
+import { useShopping } from "../context/useShopping";
 import { formatCurrency } from "../utils/formatCurrency";
 
 const EXTRAS = [

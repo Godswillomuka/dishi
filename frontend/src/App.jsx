@@ -5,7 +5,8 @@ import Footer from "./components/Footer";
 import MealDetailModal from "./components/MealDetailModal";
 import SiteHeader from "./components/SiteHeader";
 import ToastViewport from "./components/ToastViewport";
-import { ShoppingProvider, useShopping } from "./context/ShoppingContext";
+import { ShoppingProvider } from "./context/ShoppingContext";
+import { useShopping } from "./context/useShopping";
 import Home from "./pages/Home";
 import AccountPage from "./pages/AccountPage";
 import AuthPage from "./pages/AuthPage";
@@ -40,14 +41,13 @@ function ScrollToTop() {
 function RequireAccount() {
   const { isAuthenticated } = useShopping();
   const location = useLocation();
-  const unauthenticatedDestination = location.pathname === "/account" ? "/" : "/login";
 
   return isAuthenticated
     ? <Outlet />
     : <Navigate
-      to={unauthenticatedDestination}
+      to="/login"
       replace
-      state={unauthenticatedDestination === "/login" ? { from: location } : undefined}
+      state={{ from: location }}
     />;
 }
 
@@ -73,20 +73,31 @@ function AppLayout() {
   );
 }
 
+function AuthLayout() {
+  return (
+    <>
+      <Outlet />
+      <ToastViewport />
+    </>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
       <ShoppingProvider>
         <Routes>
+          <Route element={<AuthLayout />}>
+            <Route path="login" element={<AuthPage />} />
+            <Route path="signup" element={<AuthPage mode="signup" />} />
+          </Route>
           <Route element={<AppLayout />}>
             <Route index element={<Home />} />
             <Route path="restaurants" element={<RestaurantsPage />} />
             <Route path="restaurants/:slug" element={<RestaurantDetailPage />} />
             <Route path="menu" element={<MenuPage />} />
             <Route path="deals" element={<DealsPage />} />
-            <Route path="login" element={<AuthPage />} />
-            <Route path="signup" element={<AuthPage mode="signup" />} />
             <Route element={<RequireAccount />}>
               <Route path="account" element={<AccountPage />} />
               <Route element={<RequireVerifiedEmail />}>

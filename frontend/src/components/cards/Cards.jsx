@@ -1,6 +1,6 @@
 import { ChevronRight, Clock, Heart, Plus, Star } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useShopping } from "../../context/ShoppingContext";
+import { useShopping } from "../../context/useShopping";
 import { formatCurrency } from "../../utils/formatCurrency";
 import "./Cards.css";
 

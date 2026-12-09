@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, MapPin, Wallet } from "lucide-react";
-import { useShopping } from "../context/ShoppingContext";
+import { useShopping } from "../context/useShopping";
 import { formatCurrency } from "../utils/formatCurrency";
 
 function itemPrice(item) {

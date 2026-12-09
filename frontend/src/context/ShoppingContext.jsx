@@ -1,27 +1,21 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useRef,
   useState,
 } from "react";
+import { normalizePhoneNumber } from "../utils/normalizePhoneNumber";
+import { ShoppingContext } from "./shoppingContext";
 
 const DEMO_ACCOUNTS_KEY = "dishi-demo-accounts";
 const DEMO_SESSION_KEY = "dishi-demo-session";
 const DEMO_REVIEWS_KEY = "dishi-demo-reviews";
 const ORDER_STATUS_FLOW = ["confirmed", "preparing", "picked-up", "delivered"];
 const ORDER_STATUS_INTERVAL = 14_000;
-const ShoppingContext = createContext(null);
 
 function normalizeCountryCode(value = "") {
   const digits = value.replace(/\D/g, "");
   return digits.length > 0 && digits.length <= 4 ? `+${digits}` : null;
-}
-
-export function normalizePhoneNumber(value = "") {
-  const digits = value.replace(/\D/g, "");
-  return digits.startsWith("0") ? digits.slice(1) : digits;
 }
 
 function getNormalizedPhone(countryCode = "", number = "") {
@@ -93,9 +87,10 @@ export function ShoppingProvider({ children }) {
   const [items, setItems] = useState([]);
   const [accounts, setAccounts] = useState(loadDemoAccounts);
   const [reviews, setReviews] = useState(loadDemoReviews);
-  const [activeIdentity, setActiveIdentity] = useState(
-    () => window.localStorage.getItem(DEMO_SESSION_KEY) ?? "",
-  );
+  const [activeIdentity, setActiveIdentity] = useState(() => {
+    const savedIdentity = window.localStorage.getItem(DEMO_SESSION_KEY) ?? "";
+    return accounts[savedIdentity] ? savedIdentity : "";
+  });
   const [favorites] = useState(() => new Set());
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
@@ -179,13 +174,17 @@ export function ShoppingProvider({ children }) {
   }, [reviews]);
 
   useEffect(() => {
-    if (activeIdentity && accounts[activeIdentity]) {
-      window.localStorage.setItem(DEMO_SESSION_KEY, activeIdentity);
+    if (!activeIdentity) window.localStorage.removeItem(DEMO_SESSION_KEY);
+  }, [activeIdentity]);
+
+  const setActiveSession = useCallback((identity) => {
+    if (identity) {
+      window.localStorage.setItem(DEMO_SESSION_KEY, identity);
     } else {
       window.localStorage.removeItem(DEMO_SESSION_KEY);
-      if (activeIdentity) setActiveIdentity("");
     }
-  }, [activeIdentity, accounts]);
+    setActiveIdentity(identity);
+  }, []);
 
   const createDemoAccount = useCallback((identity, username, phoneCountryCode, phoneNumber) => {
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
@@ -233,9 +232,9 @@ export function ShoppingProvider({ children }) {
       ...currentAccounts,
       [normalizedIdentity]: newAccount,
     }));
-    setActiveIdentity(normalizedIdentity);
+    setActiveSession(normalizedIdentity);
     return { success: true };
-  }, [accounts]);
+  }, [accounts, setActiveSession]);
 
   const signInDemoAccount = useCallback((identity, phoneCountryCode, phoneNumber) => {
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
@@ -256,11 +255,11 @@ export function ShoppingProvider({ children }) {
         [matchedIdentity]: withNotification(currentAccount, "You signed in to your Dishi account."),
       };
     });
-    setActiveIdentity(matchedIdentity);
+    setActiveSession(matchedIdentity);
     return true;
-  }, [accounts]);
+  }, [accounts, setActiveSession]);
 
-  const signOutDemoAccount = useCallback(() => setActiveIdentity(""), []);
+  const signOutDemoAccount = useCallback(() => setActiveSession(""), [setActiveSession]);
 
   const updateDemoProfile = useCallback(({
     identity,
@@ -355,9 +354,9 @@ export function ShoppingProvider({ children }) {
       delete remainingAccounts[activeIdentity];
       return { ...remainingAccounts, [pendingIdentity]: updatedAccount };
     });
-    setActiveIdentity(nextIdentity);
+    setActiveSession(nextIdentity);
     return true;
-  }, [account, accounts, activeIdentity]);
+  }, [account, accounts, activeIdentity, setActiveSession]);
 
   const markNotificationsRead = useCallback(() => {
     if (!account || unreadNotifications === 0) return;
@@ -609,10 +608,3 @@ export function ShoppingProvider({ children }) {
   );
 }
 
-export function useShopping() {
-  const context = useContext(ShoppingContext);
-  if (!context) {
-    throw new Error("useShopping must be used within a ShoppingProvider");
-  }
-  return context;
-}

@@ -14,8 +14,9 @@ import {
   Smartphone,
   Wallet,
 } from "lucide-react";
-import { normalizePhoneNumber, useShopping } from "../context/ShoppingContext";
+import { useShopping } from "../context/useShopping";
 import { formatCurrency } from "../utils/formatCurrency";
+import { normalizePhoneNumber } from "../utils/normalizePhoneNumber";
 
 const TOP_UP_AMOUNTS = [500, 1000, 2000];
 

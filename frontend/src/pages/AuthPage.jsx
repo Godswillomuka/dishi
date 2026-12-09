@@ -10,19 +10,9 @@ import {
   Phone,
   UserPlus,
   UserRound,
+  X,
 } from "lucide-react";
-import { useShopping } from "../context/ShoppingContext";
-
-function GoogleIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 48 48" width="19" height="19">
-      <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z" />
-      <path fill="#34A853" d="M24 44c5.4 0 10-1.8 13.4-4.8l-6.6-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.1H6v5.2C9.4 39.6 16.2 44 24 44z" />
-      <path fill="#FBBC05" d="M12.8 27.9a12 12 0 0 1 0-7.8v-5.2H6a20 20 0 0 0 0 18.2l6.8-5.2z" />
-      <path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.4 4 24 4 16.2 4 9.4 8.4 6 14.9l6.8 5.2C14.4 15.5 18.8 12 24 12z" />
-    </svg>
-  );
-}
+import { useShopping } from "../context/useShopping";
 
 export default function AuthPage({ mode = "login" }) {
   const isSignup = mode === "signup";
@@ -101,7 +91,8 @@ export default function AuthPage({ mode = "login" }) {
     navigate(location.state?.from?.pathname ?? "/account", { replace: true });
   }
 
-  function checkPasswordReset() {
+  function checkPasswordReset(event) {
+    event.preventDefault();
     const normalizedEmail = resetEmail.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setResetMessage("Enter a valid email address.");
@@ -114,7 +105,7 @@ export default function AuthPage({ mode = "login" }) {
   }
 
   return (
-    <main className="auth-page">
+    <main className={`auth-page${isSignup ? " auth-page-signup" : ""}`}>
       <video
         aria-hidden="true"
         autoPlay
@@ -132,20 +123,67 @@ export default function AuthPage({ mode = "login" }) {
       </video>
       <div className="auth-background-frost" aria-hidden="true" />
       <section className="auth-form-side">
-        <div className="auth-form-wrap">
+        <div className={`auth-form-wrap${isSignup ? " auth-form-wrap-signup" : ""}`}>
+          <button
+            aria-label="Close and continue browsing"
+            className="auth-close-button"
+            onClick={() => navigate("/", { replace: true })}
+            title="Continue browsing"
+            type="button"
+          >
+            <X size={18} />
+          </button>
           <Link className="auth-brand" to="/" aria-label="Dishi home">Dishi<span>.</span></Link>
-          <span className="auth-welcome-text">{isSignup ? "YOUR NEXT FAVOURITE IS CLOSE" : "WELCOME BACK, FOODIE"}</span>
-          <p className="eyebrow">{isSignup ? "JOIN THE TABLE" : "GOOD FOOD, GOOD TO SEE YOU"}</p>
-          <h1>{isSignup ? "Create your Dishi account" : "Let’s get you fed"}</h1>
+          <p className="eyebrow">
+            {showPasswordReset ? "ACCOUNT RECOVERY" : isSignup ? "JOIN THE TABLE" : "WELCOME BACK"}
+          </p>
+          <h1>
+            {showPasswordReset
+              ? "Find your account"
+              : isSignup
+                ? "Create your account"
+                : "Good food is waiting"}
+          </h1>
           <p className="auth-intro">
-            {isSignup
-              ? "Save your favourites and make your next order even quicker."
-              : "Sign in to pick up right where your cravings left off."}
+            {showPasswordReset
+              ? "Check whether your email has a Dishi demo account."
+              : isSignup
+                ? "Order faster, save favourites, and track your meals."
+                : "Log in to continue to your Dishi account."}
           </p>
 
-          <form className="auth-form" onSubmit={submitAuth}>
-            {isSignup && (
+          {showPasswordReset ? (
+            <form className="auth-form auth-reset-form" onSubmit={checkPasswordReset}>
               <label className="form-field">
+                Email address
+                <input
+                  autoComplete="email"
+                  onChange={(event) => setResetEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  type="email"
+                  value={resetEmail}
+                />
+              </label>
+              <button className="button button-primary auth-submit" type="submit">
+                Check account
+              </button>
+              {resetMessage && <p className="auth-reset-message" role="status">{resetMessage}</p>}
+              <button
+                className="forgot-password auth-back-to-login"
+                onClick={() => {
+                  setShowPasswordReset(false);
+                  setResetMessage("");
+                }}
+                type="button"
+              >
+                Back to login
+              </button>
+            </form>
+          ) : (
+          <form className={`auth-form${isSignup ? " auth-form-signup" : ""}`} onSubmit={submitAuth}>
+            {isSignup && (
+              <label className="form-field auth-field-username">
                 Username
                 <span className="auth-input-wrap">
                   <UserRound size={17} aria-hidden="true" />
@@ -158,12 +196,11 @@ export default function AuthPage({ mode = "login" }) {
                       setUsername(event.target.value);
                       setFormError("");
                     }}
-                    placeholder="e.g. hungryfoodie"
+                    placeholder="Choose a username"
                     required
                     value={username}
                   />
                 </span>
-                <small className="form-field-hint">3–24 letters, numbers, dots, underscores or hyphens.</small>
               </label>
             )}
             {!isSignup && (
@@ -187,7 +224,7 @@ export default function AuthPage({ mode = "login" }) {
               </div>
             )}
             {(isSignup || loginMethod === "email") ? (
-              <label className="form-field">
+              <label className="form-field auth-field-email">
                 Email address
                 <span className="auth-input-wrap">
                   <Mail size={17} aria-hidden="true" />
@@ -198,17 +235,12 @@ export default function AuthPage({ mode = "login" }) {
                       setIdentity(event.target.value);
                       setFormError("");
                     }}
-                    placeholder="you@example.com"
+                    placeholder="Email address"
                     required
                     type="email"
                     value={identity}
                   />
                 </span>
-                {isSignup && (
-                  <small className="form-field-hint">
-                    Email verification is a demo step; this preview does not send email.
-                  </small>
-                )}
               </label>
             ) : (
               <div className="form-field">
@@ -243,7 +275,7 @@ export default function AuthPage({ mode = "login" }) {
               </div>
             )}
             {isSignup && (
-              <div className="form-field">
+              <div className="form-field auth-field-phone">
                 <label htmlFor="signup-phone-number">Phone number</label>
                 <span className="auth-input-wrap auth-phone-input">
                   <Phone size={17} aria-hidden="true" />
@@ -272,10 +304,9 @@ export default function AuthPage({ mode = "login" }) {
                     value={phoneNumber}
                   />
                 </span>
-                <small className="form-field-hint">Required. Enter your country code and number separately.</small>
               </div>
             )}
-            <div className="form-field">
+            <div className="form-field auth-field-password">
               <label htmlFor="auth-password">Password</label>
               <span className="auth-input-wrap">
                 <LockKeyhole size={17} aria-hidden="true" />
@@ -285,7 +316,7 @@ export default function AuthPage({ mode = "login" }) {
                   id="auth-password"
                   minLength={8}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 8 characters"
+                  placeholder="Password"
                   required
                   type={showPassword ? "text" : "password"}
                   value={password}
@@ -299,10 +330,9 @@ export default function AuthPage({ mode = "login" }) {
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </span>
-              <small className="form-field-hint">Demo only: passwords are not validated or stored.</small>
             </div>
             {isSignup && (
-              <div className="form-field">
+              <div className="form-field auth-field-confirm-password">
                 <label htmlFor="auth-confirm-password">Confirm password</label>
                 <span className="auth-input-wrap">
                   <LockKeyhole size={17} aria-hidden="true" />
@@ -311,7 +341,7 @@ export default function AuthPage({ mode = "login" }) {
                     autoComplete="new-password"
                     id="auth-confirm-password"
                     onChange={(event) => setConfirmPassword(event.target.value)}
-                    placeholder="Enter your password again"
+                    placeholder="Re-enter password"
                     required
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
@@ -329,70 +359,38 @@ export default function AuthPage({ mode = "login" }) {
             )}
             {formError && <p className="auth-form-error" role="alert">{formError}</p>}
             {!isSignup && (
-              <>
-                <button
-                  aria-expanded={showPasswordReset}
-                  className="forgot-password"
-                  type="button"
-                  onClick={() => {
-                    setShowPasswordReset((visible) => !visible);
-                    setResetEmail(identity);
-                    setResetMessage("");
-                  }}
-                >
-                  <KeyRound size={13} aria-hidden="true" /> Forgot password?
-                </button>
-                {showPasswordReset && (
-                  <div className="auth-reset-panel">
-                    <label className="form-field">
-                      Email address
-                      <input
-                        autoComplete="email"
-                        onChange={(event) => setResetEmail(event.target.value)}
-                        placeholder="you@example.com"
-                        type="email"
-                        value={resetEmail}
-                      />
-                    </label>
-                    <button className="button button-outline" onClick={checkPasswordReset} type="button">
-                      Check account
-                    </button>
-                    {resetMessage && <p role="status">{resetMessage}</p>}
-                  </div>
-                )}
-              </>
+              <button
+                aria-expanded={showPasswordReset}
+                className="forgot-password"
+                type="button"
+                onClick={() => {
+                  setShowPasswordReset(true);
+                  setResetEmail(identity);
+                  setResetMessage("");
+                }}
+              >
+                <KeyRound size={13} aria-hidden="true" /> Forgot password?
+              </button>
             )}
             <button className="button button-primary auth-submit" type="submit">
               {isSignup ? <UserPlus size={17} aria-hidden="true" /> : <LogIn size={17} aria-hidden="true" />}
               {isSignup ? "Create account" : "Log in"}
             </button>
           </form>
+          )}
 
-          <div className="auth-divider"><span>or continue with</span></div>
-          <div className="auth-quick-actions">
-            <button
-              className="button button-outline"
-              type="button"
-              onClick={() => notify("Google sign-in will be available when accounts are connected")}
-            >
-              <GoogleIcon /> Google
-            </button>
-            <button
-              className="button button-outline"
-              type="button"
-              onClick={() => notify("Passkey sign-in is coming soon")}
-            >
-              <KeyRound size={17} /> Passkey
-            </button>
-          </div>
-          <p className="auth-switch">
-            {isSignup ? "Already have an account?" : "New to Dishi?"}{" "}
-            <Link state={location.state} to={isSignup ? "/login" : "/signup"}>
-              {isSignup ? "Log in" : "Create an account"}
-            </Link>
-          </p>
+          {!showPasswordReset && (
+            <p className="auth-switch">
+              {isSignup ? "Already have an account?" : "New to Dishi?"}{" "}
+              <Link state={location.state} to={isSignup ? "/login" : "/signup"}>
+                {isSignup ? "Log in" : "Create an account"}
+              </Link>
+            </p>
+          )}
           <p className="auth-demo-note">
-            Demo only · Account, wallet and order data stay in this browser. Passwords and card details are not stored; no real authentication or payments are processed.
+            {showPasswordReset
+              ? "Demo only · No reset email is sent."
+              : "Demo account · Passwords are not stored or verified."}
           </p>
         </div>
       </section>

@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { useShopping } from "../context/ShoppingContext";
+import { useShopping } from "../context/useShopping";
 
 export default function ToastViewport() {
   const { toastMessage } = useShopping();
