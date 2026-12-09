@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES, MEALS, RESTAURANTS } from "../data/catalog";
 import { MealCard, RestaurantCard } from "../components/cards/Cards";
+import { useShopping } from "../context/ShoppingContext";
 import "./Home.css";
 
 const STEPS = [
@@ -56,6 +57,21 @@ const TESTIMONIALS = [
     quote: "My go-to app for great food. Highly recommended!",
     avatar: "https://randomuser.me/api/portraits/women/65.jpg",
   },
+  {
+    name: "Brian Mwangi",
+    quote: "Fresh food, friendly riders, and quick delivery every time.",
+    avatar: "https://randomuser.me/api/portraits/men/75.jpg",
+  },
+  {
+    name: "Amina Hassan",
+    quote: "I love discovering new local restaurants through Dishi.",
+    avatar: "https://randomuser.me/api/portraits/women/68.jpg",
+  },
+  {
+    name: "Peter Njoroge",
+    quote: "The ordering process is simple and the meals arrive hot.",
+    avatar: "https://randomuser.me/api/portraits/men/61.jpg",
+  },
 ];
 
 const AVATARS = [
@@ -67,6 +83,10 @@ const AVATARS = [
 
 export default function Home() {
   const [email, setEmail] = useState("");
+  const [testimonialPage, setTestimonialPage] = useState(0);
+  const { reviews } = useShopping();
+  const homeReviews = [...reviews, ...TESTIMONIALS].slice(0, 6);
+  const visibleReviews = homeReviews.slice(testimonialPage * 3, testimonialPage * 3 + 3);
 
   return (
     <main className="home-page">
@@ -139,7 +159,7 @@ export default function Home() {
         </div>
 
         <div className="category-grid">
-          {CATEGORIES.map((cat) => (
+          {CATEGORIES.slice(0, 8).map((cat) => (
             <Link className="category-card" key={cat.name} to={`/menu?category=${encodeURIComponent(cat.name)}`}>
               <span className="category-icon">
                 <img src={cat.image} alt="" />
@@ -226,21 +246,37 @@ export default function Home() {
             <p className="section-sub">Trusted by food lovers everywhere.</p>
           </div>
           <div className="carousel-arrows">
-            <button aria-label="Previous"><ChevronLeft size={16} /></button>
-            <button aria-label="Next"><ChevronRight size={16} /></button>
+            <button
+              aria-label="Previous customer reviews"
+              onClick={() => setTestimonialPage((page) => (page === 0 ? 1 : 0))}
+              type="button"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              aria-label="Next customer reviews"
+              onClick={() => setTestimonialPage((page) => (page === 0 ? 1 : 0))}
+              type="button"
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
         </div>
 
         <div className="testimonial-grid">
-          {TESTIMONIALS.map((t) => (
-            <article className="t-card" key={t.name}>
-              <img src={t.avatar} alt={t.name} />
+          {visibleReviews.map((review) => (
+            <article className="t-card" key={review.id ?? review.name}>
+              <img src={review.avatar} alt={review.name} />
               <div>
-                <p className="t-quote">“{t.quote}”</p>
-                <p className="t-name">{t.name}</p>
+                <p className="t-quote">“{review.quote || "Rated their Dishi order."}”</p>
+                <p className="t-name">{review.name}</p>
                 <div className="t-stars">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} size={12} className="star-filled" />
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <Star
+                      className={index < (review.rating ?? 5) ? "star-filled" : ""}
+                      key={index}
+                      size={12}
+                    />
                   ))}
                 </div>
               </div>

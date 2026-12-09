@@ -9,6 +9,9 @@ import {
 
 const DEMO_ACCOUNTS_KEY = "dishi-demo-accounts";
 const DEMO_SESSION_KEY = "dishi-demo-session";
+const DEMO_REVIEWS_KEY = "dishi-demo-reviews";
+const ORDER_STATUS_FLOW = ["confirmed", "preparing", "picked-up", "delivered"];
+const ORDER_STATUS_INTERVAL = 14_000;
 const ShoppingContext = createContext(null);
 
 function normalizeCountryCode(value = "") {
@@ -55,12 +58,18 @@ function loadDemoAccounts() {
         phoneNumber: normalizePhoneNumber(account.phoneNumber ?? ""),
         avatar: account.avatar ?? "",
         walletTransactions: account.walletTransactions ?? [],
-        orders: account.orders ?? [],
+        orders: Array.isArray(account?.orders) ? account.orders : [],
         notifications: account.notifications ?? [],
         notificationsReadAt: account.notificationsReadAt ?? null,
+        reviewedOrderIds: account.reviewedOrderIds ?? [],
       },
     ]),
   );
+}
+
+function loadDemoReviews() {
+  const savedReviews = window.localStorage.getItem(DEMO_REVIEWS_KEY);
+  return savedReviews ? JSON.parse(savedReviews) : [];
 }
 
 function withNotification(account, message) {
@@ -83,6 +92,7 @@ function withNotification(account, message) {
 export function ShoppingProvider({ children }) {
   const [items, setItems] = useState([]);
   const [accounts, setAccounts] = useState(loadDemoAccounts);
+  const [reviews, setReviews] = useState(loadDemoReviews);
   const [activeIdentity, setActiveIdentity] = useState(
     () => window.localStorage.getItem(DEMO_SESSION_KEY) ?? "",
   );
@@ -101,6 +111,57 @@ export function ShoppingProvider({ children }) {
     ).length
     : 0;
 
+  useEffect(() => {
+    const timers = [];
+
+    Object.entries(accounts).forEach(([identity, savedAccount]) => {
+      if (!Array.isArray(savedAccount?.orders)) return;
+      savedAccount.orders.forEach((order) => {
+        const statusIndex = ORDER_STATUS_FLOW.indexOf(order.status ?? "confirmed");
+        if (statusIndex < 0 || statusIndex >= ORDER_STATUS_FLOW.length - 1) return;
+
+        const statusUpdatedAt = Date.parse(order.statusUpdatedAt ?? order.placedAt);
+        const delay = Math.max(0, statusUpdatedAt + ORDER_STATUS_INTERVAL - Date.now());
+        const timer = window.setTimeout(() => {
+          setAccounts((currentAccounts) => {
+            const currentAccount = currentAccounts[identity];
+            const currentOrder = currentAccount?.orders.find((savedOrder) => savedOrder.id === order.id);
+            if (!currentAccount || !currentOrder) return currentAccounts;
+
+            const currentStatusIndex = ORDER_STATUS_FLOW.indexOf(currentOrder.status ?? "confirmed");
+            if (currentStatusIndex < 0 || currentStatusIndex >= ORDER_STATUS_FLOW.length - 1) {
+              return currentAccounts;
+            }
+
+            const nextStatus = ORDER_STATUS_FLOW[currentStatusIndex + 1];
+            const updatedAt = new Date().toISOString();
+            const updatedAccount = {
+              ...currentAccount,
+              orders: currentAccount.orders.map((savedOrder) => savedOrder.id === order.id
+                ? {
+                  ...savedOrder,
+                  status: nextStatus,
+                  statusUpdatedAt: updatedAt,
+                  ...(nextStatus === "delivered" ? { deliveredAt: updatedAt } : {}),
+                }
+                : savedOrder),
+            };
+
+            return nextStatus === "delivered"
+              ? withNotification(
+                updatedAccount,
+                `Order ${order.id} has been delivered. Enjoy your meal, and we hope to serve you again soon!`,
+              )
+              : updatedAccount;
+          });
+        }, delay);
+        timers.push(timer);
+      });
+    });
+
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [accounts]);
+
   const notify = useCallback((message) => {
     setToastMessage(message);
     window.clearTimeout(toastTimer.current);
@@ -112,6 +173,10 @@ export function ShoppingProvider({ children }) {
   useEffect(() => {
     window.localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify(accounts));
   }, [accounts]);
+
+  useEffect(() => {
+    window.localStorage.setItem(DEMO_REVIEWS_KEY, JSON.stringify(reviews));
+  }, [reviews]);
 
   useEffect(() => {
     if (activeIdentity && accounts[activeIdentity]) {
@@ -162,6 +227,7 @@ export function ShoppingProvider({ children }) {
       orders: [],
       notifications: [],
       notificationsReadAt: null,
+      reviewedOrderIds: [],
     }, "Welcome to Dishi. Verify your email to unlock ordering.");
     setAccounts((currentAccounts) => ({
       ...currentAccounts,
@@ -182,6 +248,14 @@ export function ShoppingProvider({ children }) {
         )?.[0]
         : "";
     if (!matchedIdentity) return false;
+    setAccounts((currentAccounts) => {
+      const currentAccount = currentAccounts[matchedIdentity];
+      if (!currentAccount) return currentAccounts;
+      return {
+        ...currentAccounts,
+        [matchedIdentity]: withNotification(currentAccount, "You signed in to your Dishi account."),
+      };
+    });
     setActiveIdentity(matchedIdentity);
     return true;
   }, [accounts]);
@@ -389,8 +463,67 @@ export function ShoppingProvider({ children }) {
   }, []);
 
   const clearCart = useCallback(() => setItems([]), []);
+  const addReview = useCallback(({ orderId, rating, comment = "" }) => {
+    if (!account) return { success: false, reason: "not-signed-in" };
+    if (!account.orders.some((order) => order.id === orderId)) {
+      return { success: false, reason: "order-not-found" };
+    }
+    if ((account.reviewedOrderIds ?? []).includes(orderId)) {
+      return { success: false, reason: "review-already-submitted" };
+    }
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return { success: false, reason: "invalid-rating" };
+    }
+
+    const review = {
+      id: `review-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      orderId,
+      identity: activeIdentity,
+      name: account.username,
+      quote: comment.trim().slice(0, 500),
+      rating,
+      avatar: account.avatar || "/profile-avatar.svg",
+      createdAt: new Date().toISOString(),
+    };
+    setReviews((currentReviews) => [review, ...currentReviews].slice(0, 100));
+    setAccounts((currentAccounts) => {
+      const currentAccount = currentAccounts[activeIdentity];
+      if (!currentAccount) return currentAccounts;
+      return {
+        ...currentAccounts,
+        [activeIdentity]: withNotification({
+          ...currentAccount,
+          reviewedOrderIds: [...(currentAccount.reviewedOrderIds ?? []), orderId],
+        }, "Thanks for rating your recent order."),
+      };
+    });
+    return { success: true };
+  }, [account, activeIdentity]);
+
+  const dismissOrderReview = useCallback((orderId) => {
+    if (!account) return;
+    setAccounts((currentAccounts) => {
+      const currentAccount = currentAccounts[activeIdentity];
+      if (!currentAccount) return currentAccounts;
+      return {
+        ...currentAccounts,
+        [activeIdentity]: {
+          ...currentAccount,
+          orders: currentAccount.orders.map((order) => order.id === orderId
+            ? { ...order, reviewPromptDismissed: true }
+            : order),
+        },
+      };
+    });
+  }, [account, activeIdentity]);
+
   const recordOrder = useCallback((order) => {
-    setLastOrder(order);
+    const trackedOrder = {
+      ...order,
+      status: "confirmed",
+      statusUpdatedAt: order.placedAt,
+    };
+    setLastOrder(trackedOrder);
     const historyOrder = {
       id: order.id,
       items: order.items.map((item, index) => ({
@@ -408,6 +541,8 @@ export function ShoppingProvider({ children }) {
       deliveryFee: order.deliveryFee,
       payment: order.payment,
       placedAt: order.placedAt,
+      status: trackedOrder.status,
+      statusUpdatedAt: trackedOrder.statusUpdatedAt,
     };
     setAccounts((currentAccounts) => {
       const currentAccount = currentAccounts[activeIdentity];
@@ -420,6 +555,7 @@ export function ShoppingProvider({ children }) {
         }, `Order ${order.id} was placed.`),
       };
     });
+    return trackedOrder;
   }, [activeIdentity]);
 
   const requestFavoriteAccess = useCallback((meal) => {
@@ -442,11 +578,14 @@ export function ShoppingProvider({ children }) {
         activeMeal,
         toastMessage,
         lastOrder,
+        reviews,
         addItem,
         changeQuantity,
         removeItem,
         clearCart,
         recordOrder,
+        addReview,
+        dismissOrderReview,
         createDemoAccount,
         signInDemoAccount,
         hasDemoAccountForEmail,

@@ -1,42 +1,71 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { Bike, Check, Clock, CookingPot, House, MapPin } from "lucide-react";
+import { Bike, Check, Clock, CookingPot, House, MapPin, Star } from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
 import { formatCurrency } from "../utils/formatCurrency";
 
 const ORDER_STEPS = [
-  { title: "Confirmed", detail: "The kitchen has received your order.", icon: Check },
-  { title: "Preparing", detail: "Your meal is being made fresh.", icon: CookingPot },
-  { title: "Rider picked up", detail: "Your rider is on the way to you.", icon: Bike },
-  { title: "Delivered", detail: "Enjoy your meal!", icon: House },
+  { status: "confirmed", title: "Confirmed", detail: "The kitchen has received your order.", icon: Check },
+  { status: "preparing", title: "Preparing", detail: "Your meal is being made fresh.", icon: CookingPot },
+  { status: "picked-up", title: "Rider picked up", detail: "Your rider is on the way to you.", icon: Bike },
+  { status: "delivered", title: "Delivered", detail: "Enjoy your meal!", icon: House },
 ];
 
 export default function OrderTrackingPage() {
   const { id } = useParams();
-  const { state: order } = useLocation();
-  const { account, lastOrder } = useShopping();
-  const currentOrder = order
+  const location = useLocation();
+  const { account, addReview, dismissOrderReview, lastOrder, notify } = useShopping();
+  const navigationOrder = location.state?.order ?? location.state;
+  const currentOrder = account.orders.find((savedOrder) => savedOrder.id === id)
     ?? (lastOrder?.id === id ? lastOrder : null)
-    ?? account.orders.find((savedOrder) => savedOrder.id === id);
-  const [activeStep, setActiveStep] = useState(0);
+    ?? (navigationOrder?.id === id ? navigationOrder : null);
+  const activeStep = Math.max(
+    0,
+    ORDER_STEPS.findIndex((step) => step.status === (currentOrder?.status ?? "confirmed")),
+  );
+  const reviewPending = currentOrder?.status === "delivered"
+    && !currentOrder.reviewPromptDismissed
+    && !(account.reviewedOrderIds ?? []).includes(id);
+  const [isReviewPromptOpen, setReviewPromptOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
 
   useEffect(() => {
-    setActiveStep(0);
-    const timer = window.setInterval(() => {
-      setActiveStep((currentStep) => Math.min(currentStep + 1, ORDER_STEPS.length - 1));
-    }, 14000);
-    return () => window.clearInterval(timer);
-  }, [id]);
+    setReviewPromptOpen(Boolean(reviewPending));
+    setReviewRating(0);
+    setReviewComment("");
+  }, [id, reviewPending]);
 
   const ActiveIcon = ORDER_STEPS[activeStep].icon;
+
+  function closeReviewPrompt() {
+    setReviewPromptOpen(false);
+    dismissOrderReview(id);
+  }
+
+  function submitReview(event) {
+    event.preventDefault();
+    const result = addReview({ orderId: id, rating: reviewRating, comment: reviewComment });
+    if (!result.success) {
+      notify(result.reason === "review-already-submitted"
+        ? "You have already reviewed this order."
+        : "We could not save your rating. Please try again.");
+      return;
+    }
+
+    notify("Thanks for sharing your feedback.");
+    closeReviewPrompt();
+  }
 
   return (
     <main className="app-page tracking-page">
       <section className="tracking-header">
         <span className="tracking-success-icon"><Check size={24} /></span>
         <p className="eyebrow">ORDER {id}</p>
-        <h1>Your order is on its way</h1>
-        <p>We’ll keep you posted as your meal makes its way to you.</p>
+        <h1>{activeStep === ORDER_STEPS.length - 1 ? "Your order has arrived" : "Your order is on its way"}</h1>
+        <p>{activeStep === ORDER_STEPS.length - 1
+          ? "Enjoy your meal. We hope to serve you again soon."
+          : "We’ll keep you posted as your meal makes its way to you."}</p>
       </section>
 
       <div className="tracking-layout">
@@ -48,7 +77,9 @@ export default function OrderTrackingPage() {
               <h2>{ORDER_STEPS[activeStep].title}</h2>
               <p>{ORDER_STEPS[activeStep].detail}</p>
             </div>
-            <span className="tracking-eta"><Clock size={15} /> 25 min</span>
+            <span className="tracking-eta">
+              <Clock size={15} /> {activeStep === ORDER_STEPS.length - 1 ? "Delivered" : "25 min"}
+            </span>
           </div>
 
           <ol className="order-timeline">
@@ -75,7 +106,10 @@ export default function OrderTrackingPage() {
             <div className="tracking-order-lines">
               {currentOrder.items.map((item) => (
                 <div className="tracking-order-line" key={item.key}>
-                  <span>{item.quantity} × {item.meal.name}</span>
+                  <div className="tracking-item-description">
+                    <span>{item.quantity} × {item.meal.name}</span>
+                    {item.meal.restaurant && <small>From {item.meal.restaurant}</small>}
+                  </div>
                   <strong>{formatCurrency(
                     (item.meal.price + item.extras.reduce((sum, extra) => sum + extra.price, 0)) * item.quantity,
                   )}</strong>
@@ -96,7 +130,9 @@ export default function OrderTrackingPage() {
               <span>
                 {currentOrder.payment === "cash"
                   ? "Pay on delivery"
-                  : `Paid with ${currentOrder.payment === "wallet" ? "Dishi Wallet (demo)" : "Card (demo)"}`}
+                  : currentOrder.payment === "wallet"
+                    ? "Paid with Dishi Wallet (demo)"
+                    : "Card selected (demo; not charged)"}
               </span>
               <strong>{formatCurrency(currentOrder.subtotal + currentOrder.deliveryFee)}</strong>
             </div>
@@ -104,6 +140,56 @@ export default function OrderTrackingPage() {
           <Link className="button button-outline tracking-home-link" to="/restaurants">Explore more restaurants</Link>
         </aside>
       </div>
+      {isReviewPromptOpen && currentOrder && (
+        <div className="review-prompt-layer">
+          <section
+            aria-labelledby="review-prompt-title"
+            aria-modal="true"
+            className="review-prompt"
+            role="dialog"
+          >
+            <p className="eyebrow">ORDER DELIVERED</p>
+            <h2 id="review-prompt-title">How was your Dishi order?</h2>
+            <p>Your rating is helpful to other customers. Leaving a comment is optional.</p>
+            <form onSubmit={submitReview}>
+              <div aria-label="Rate your order" className="review-rating">
+                {Array.from({ length: 5 }, (_, index) => {
+                  const rating = index + 1;
+                  return (
+                    <button
+                      aria-label={`${rating} star${rating === 1 ? "" : "s"}`}
+                      aria-pressed={reviewRating === rating}
+                      className={rating <= reviewRating ? "selected" : ""}
+                      key={rating}
+                      onClick={() => setReviewRating(rating)}
+                      type="button"
+                    >
+                      <Star size={30} />
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="review-comment">
+                Feedback <span>(optional)</span>
+                <textarea
+                  maxLength={500}
+                  onChange={(event) => setReviewComment(event.target.value)}
+                  placeholder="What did you enjoy?"
+                  value={reviewComment}
+                />
+              </label>
+              <div className="review-prompt-actions">
+                <button className="button button-outline" onClick={closeReviewPrompt} type="button">
+                  Cancel
+                </button>
+                <button className="button button-primary" disabled={reviewRating === 0} type="submit">
+                  Submit rating
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

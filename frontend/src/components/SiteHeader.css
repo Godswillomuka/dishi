@@ -41,8 +41,8 @@
   transition: color 0.2s ease;
 }
 
-.site-nav-link:hover,
-.site-nav-link.active { color: #141414; }
+.site-nav-link:hover { color: #141414; }
+.site-nav-link.active { color: #4d7c0f; font-weight: 800; }
 
 .site-header-actions {
   display: flex;
@@ -265,10 +265,6 @@
 
 @media (max-width: 1100px) {
   .site-header.is-scrolled {
-    top: 8px;
-    width: calc(100% - 24px);
-    margin: 8px 12px 0;
-    border: 1px solid rgba(20,20,20,.08);
     border-radius: 999px;
   }
 }

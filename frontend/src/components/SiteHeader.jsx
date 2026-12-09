@@ -17,6 +17,7 @@ export default function SiteHeader() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const searchInputRef = useRef(null);
+  const notificationsRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const {
@@ -41,6 +42,19 @@ export default function SiteHeader() {
     window.addEventListener("scroll", updateScrollState, { passive: true });
     return () => window.removeEventListener("scroll", updateScrollState);
   }, []);
+
+  useEffect(() => {
+    if (!notificationsOpen) return undefined;
+
+    function closeOnOutsideClick(event) {
+      if (!notificationsRef.current?.contains(event.target)) {
+        setNotificationsOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [notificationsOpen]);
 
   function submitSearch(event) {
     event.preventDefault();
@@ -103,7 +117,7 @@ export default function SiteHeader() {
           </button>
           {isAuthenticated ? (
             <>
-              <div className="site-notifications">
+              <div className="site-notifications" ref={notificationsRef}>
                 <button
                   aria-expanded={notificationsOpen}
                   aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ""}`}

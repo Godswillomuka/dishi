@@ -489,6 +489,27 @@ button:not(:disabled):hover { filter: brightness(0.96); }
 .menu-category-chip img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
 .menu-category-chip:hover,
 .menu-category-chip.selected { border-color: #84cc16; background: #f4fae9; color: #365314; }
+@media (min-width: 1101px) {
+  .menu-category-strip {
+    justify-content: space-between;
+    gap: 4px;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .menu-category-chip {
+    min-height: 38px;
+    gap: 5px;
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+  .menu-category-chip img { width: 22px; height: 22px; }
+}
+@media (min-width: 1101px) and (max-width: 1250px) {
+  .menu-category-strip { gap: 2px; }
+  .menu-category-chip { gap: 3px; padding-inline: 4px; font-size: 9px; }
+  .menu-category-chip img { width: 18px; height: 18px; }
+}
 .menu-toolbar { margin-bottom: 20px; }
 .menu-toolbar p { margin: 5px 0 0; }
 .sort-control { display: flex; align-items: center; gap: 8px; color: #6b7280; font-size: 12px; }
@@ -644,6 +665,9 @@ button:not(:disabled):hover { filter: brightness(0.96); }
 .payment-option small { color: #6b7280; font-size: 11px; }
 .payment-check { color: #65a30d; }
 .payment-demo-note { margin: 14px 0 0; color: #9ca3af; font-size: 10px; line-height: 1.5; }
+.card-payment-fields { display: grid; gap: 12px; margin-top: 14px; }
+.card-payment-fields .form-field { margin-top: 0; }
+.card-payment-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .order-summary { position: sticky; top: 96px; }
 .checkout-order-items { display: grid; gap: 13px; padding: 0 0 18px; border-bottom: 1px solid #f0f0f0; }
 .checkout-order-line { display: grid; grid-template-columns: 48px minmax(0,1fr) auto; align-items: center; gap: 10px; }
@@ -693,7 +717,9 @@ button:not(:disabled):hover { filter: brightness(0.96); }
 .tracking-demo-note { margin: 5px 0 0; color: #9ca3af; font-size: 10px; }
 .tracking-order-summary h2 { margin: 0 0 16px; color: #141414; font-size: 20px; }
 .tracking-order-lines { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #f0f0f0; }
-.tracking-order-line { display: flex; justify-content: space-between; gap: 12px; color: #4b5563; font-size: 11px; }
+.tracking-order-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; color: #4b5563; font-size: 11px; }
+.tracking-item-description { display: grid; gap: 4px; }
+.tracking-item-description small { color: #9ca3af; font-size: 10px; }
 .tracking-order-line strong { color: #141414; white-space: nowrap; }
 .tracking-summary-copy { color: #6b7280; font-size: 12px; line-height: 1.5; }
 .tracking-address { display: flex; align-items: flex-start; gap: 9px; margin-top: 16px; color: #65a30d; }
@@ -703,6 +729,39 @@ button:not(:disabled):hover { filter: brightness(0.96); }
 .tracking-total { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #f0f0f0; color: #6b7280; font-size: 11px; }
 .tracking-total strong { color: #141414; }
 .tracking-home-link { width: 100%; margin-top: 20px; }
+.review-prompt-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(17,24,39,.55);
+  backdrop-filter: blur(4px);
+}
+.review-prompt {
+  width: min(100%, 440px);
+  padding: 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(0,0,0,.24);
+}
+.review-prompt h2 { margin: 0; color: #141414; font-size: 23px; letter-spacing: -.5px; }
+.review-prompt > p:not(.eyebrow) { margin: 9px 0 20px; color: #6b7280; font-size: 12px; line-height: 1.5; }
+.review-prompt form { display: grid; gap: 16px; }
+.review-rating { display: flex; justify-content: center; gap: 8px; }
+.review-rating button { display: grid; place-items: center; padding: 4px; border: 0; border-radius: 8px; background: transparent; color: #cbd5e1; }
+.review-rating button:hover,
+.review-rating button.selected { color: #f59e0b; }
+.review-rating button.selected svg { fill: #fbbf24; }
+.review-comment { display: grid; gap: 7px; color: #374151; font-size: 11px; font-weight: 750; }
+.review-comment span { color: #9ca3af; font-weight: 500; }
+.review-comment textarea { min-height: 92px; padding: 11px 12px; border: 1px solid #e5e7eb; border-radius: 10px; outline: 0; resize: vertical; font: inherit; font-size: 12px; }
+.review-comment textarea:focus { border-color: #e5e7eb; box-shadow: none; }
+.review-prompt-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.review-prompt-actions .button { min-height: 40px; padding: 9px 14px; font-size: 11px; }
+.review-prompt-actions .button:disabled { cursor: not-allowed; opacity: .5; }
 
 .auth-page {
   position: relative;

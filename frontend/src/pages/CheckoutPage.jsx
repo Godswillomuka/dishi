@@ -24,6 +24,10 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState("");
   const [instructions, setInstructions] = useState("");
   const [payment, setPayment] = useState("");
+  const [cardholder, setCardholder] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardSecurityCode, setCardSecurityCode] = useState("");
 
   const subtotal = items.reduce((total, item) => total + itemPrice(item) * item.quantity, 0);
   const deliveryFee = subtotal === 0 || subtotal >= 1500 ? 0 : 150;
@@ -36,6 +40,15 @@ export default function CheckoutPage() {
       setPayment("");
     }
   }, [payment, total, walletBalance]);
+
+  useEffect(() => {
+    if (selectedPayment !== "card") {
+      setCardholder("");
+      setCardNumber("");
+      setCardExpiry("");
+      setCardSecurityCode("");
+    }
+  }, [selectedPayment]);
 
   const paymentOptions = [
     ...(walletBalance > 0
@@ -51,7 +64,7 @@ export default function CheckoutPage() {
     {
       id: "card",
       title: "Card",
-      description: "Demo only. Card details are not collected and no charge is made.",
+      description: "Enter test card details to simulate checkout. No real charge is made.",
     },
     {
       id: "cash",
@@ -68,8 +81,8 @@ export default function CheckoutPage() {
     }
 
     if (!isAuthenticated || !account) {
-      notify("Create a member account before placing an order");
-      navigate("/signup", { state: { from: { pathname: "/checkout" } } });
+      notify("Log in to your account before placing an order");
+      navigate("/login", { state: { from: { pathname: "/checkout" } } });
       return;
     }
 
@@ -90,9 +103,9 @@ export default function CheckoutPage() {
       payment: selectedPayment,
       placedAt: new Date().toISOString(),
     };
-    recordOrder(order);
+    const trackedOrder = recordOrder(order);
     clearCart();
-    navigate(`/orders/${orderId}`, { state: order });
+    navigate(`/orders/${orderId}`, { state: { order: trackedOrder } });
   }
 
   if (items.length === 0) {
@@ -180,8 +193,69 @@ export default function CheckoutPage() {
               ))}
             </div>
             <p className="payment-demo-note">
-              Wallet top-ups use demo funds. Real card payments require a secure payment provider.
+              {selectedPayment === "card"
+                ? "Demo only: use mock values, never real card details. Nothing is charged or saved; real payments need a secure provider."
+                : selectedPayment === "wallet"
+                  ? "Wallet top-ups use demo funds. Real payments require a secure payment provider."
+                  : "Pay your rider when the order arrives."}
             </p>
+            {selectedPayment === "card" && (
+              <div className="card-payment-fields">
+                <label className="form-field">
+                  Test cardholder name
+                  <input
+                    autoComplete="off"
+                    maxLength={60}
+                    onChange={(event) => setCardholder(event.target.value)}
+                    required
+                    value={cardholder}
+                  />
+                </label>
+                <label className="form-field">
+                  Test card number
+                  <input
+                    autoComplete="off"
+                    inputMode="numeric"
+                    maxLength={19}
+                    onChange={(event) => {
+                      const digits = event.target.value.replace(/\D/g, "").slice(0, 16);
+                      setCardNumber(digits.replace(/(.{4})/g, "$1 ").trim());
+                    }}
+                    pattern="[0-9]{4} [0-9]{4} [0-9]{4} [0-9]{4}"
+                    placeholder="0000 0000 0000 0000"
+                    required
+                    title="Enter a 16-digit mock card number"
+                    value={cardNumber}
+                  />
+                </label>
+                <div className="card-payment-details">
+                  <label className="form-field">
+                    Expiry
+                    <input
+                      autoComplete="off"
+                      min={new Date().toISOString().slice(0, 7)}
+                      onChange={(event) => setCardExpiry(event.target.value)}
+                      required
+                      type="month"
+                      value={cardExpiry}
+                    />
+                  </label>
+                  <label className="form-field">
+                    Security code
+                    <input
+                      autoComplete="off"
+                      inputMode="numeric"
+                      maxLength={4}
+                      onChange={(event) => setCardSecurityCode(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                      pattern="[0-9]{3,4}"
+                      required
+                      title="Enter a 3- or 4-digit mock security code"
+                      value={cardSecurityCode}
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
           </section>
         </div>
 

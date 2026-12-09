@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -40,19 +40,15 @@ export default function AccountPage() {
   const [profileAvatar, setProfileAvatar] = useState(account.avatar);
   const [profileError, setProfileError] = useState("");
 
-  useEffect(() => {
+  function startProfileEdit() {
     setProfileUsername(account.username);
     setProfileIdentity(account.identity);
     setProfilePhoneCountryCode(account.phoneCountryCode);
     setProfilePhoneNumber(normalizePhoneNumber(account.phoneNumber));
     setProfileAvatar(account.avatar);
-  }, [
-    account.avatar,
-    account.identity,
-    account.phoneCountryCode,
-    account.phoneNumber,
-    account.username,
-  ]);
+    setProfileError("");
+    setIsEditingProfile(true);
+  }
 
   function addFunds() {
     if (addWalletFunds(selectedAmount)) {
@@ -224,7 +220,7 @@ export default function AccountPage() {
             {!isEditingProfile && (
               <button
                 className="account-edit-button"
-                onClick={() => setIsEditingProfile(true)}
+                onClick={startProfileEdit}
                 type="button"
               >
                 <Pencil size={14} /> Edit
