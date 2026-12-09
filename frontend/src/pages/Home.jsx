@@ -330,6 +330,79 @@ export default function Home() {
         />
       </section>
 
+      <section aria-labelledby="app-download-title" className="app-download-section">
+        <div aria-hidden="true" className="app-preview-art">
+          <div className="app-preview-phone">
+            <div className="app-preview-island" />
+            <div className="app-preview-screen">
+              <div className="app-preview-status">
+                <span>9:41</span>
+                <span>●●●</span>
+              </div>
+              <div className="app-preview-brand">
+                <strong>Dishi<span>.</span></strong>
+                <small>Nairobi, Kenya</small>
+              </div>
+              <div className="app-preview-search">
+                <Search size={11} />
+                <span>What are you craving?</span>
+              </div>
+              <div className="app-preview-meal">
+                <img
+                  src="https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=400&q=80"
+                  alt=""
+                />
+                <div>
+                  <small>POPULAR NEAR YOU</small>
+                  <strong>Classic Burger</strong>
+                  <span>KSh 850 · 20–30 min</span>
+                </div>
+              </div>
+              <div className="app-preview-categories">
+                <span>Burgers</span>
+                <span>Pizza</span>
+                <span>Chicken</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="app-download-copy">
+          <span className="app-download-eyebrow">Dishi, wherever you are</span>
+          <h2 id="app-download-title">Your next great meal is one tap away.</h2>
+          <p>We’re getting the Dishi app ready for Android and iPhone. App store links will be available when it launches.</p>
+
+          <div className="app-store-badges">
+            <div aria-label="Google Play app coming soon" className="app-store-badge">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M6 8.5a6 6 0 0 1 12 0H6Z" fill="#a4c639" />
+                <path d="M8 3.1 6.8 1.5M16 3.1l1.2-1.6" stroke="#a4c639" strokeLinecap="round" strokeWidth="1.5" />
+                <circle cx="9.5" cy="5.6" r=".6" fill="#141414" />
+                <circle cx="14.5" cy="5.6" r=".6" fill="#141414" />
+                <rect x="6" y="9" width="12" height="8" rx="1.5" fill="#a4c639" />
+                <rect x="3.5" y="10" width="2" height="6" rx="1" fill="#a4c639" />
+                <rect x="18.5" y="10" width="2" height="6" rx="1" fill="#a4c639" />
+                <rect x="8" y="16" width="2" height="5" rx="1" fill="#a4c639" />
+                <rect x="14" y="16" width="2" height="5" rx="1" fill="#a4c639" />
+              </svg>
+              <span>
+                <small>COMING SOON</small>
+                <strong>Google Play</strong>
+              </span>
+            </div>
+            <div aria-label="Apple App Store app coming soon" className="app-store-badge">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M18.7 12.5c0-2.2 1.8-3.3 1.9-3.4-1-1.6-2.7-1.8-3.3-1.8-1.4-.2-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.6 1.1 8.8.8 1.1 1.6 2.3 2.7 2.3 1.1 0 1.5-.7 2.9-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1.1 2.6-2.2.9-1.3 1.2-2.6 1.2-2.6-.1 0-2.3-.9-2.3-3.3Zm-2.2-8c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.8-.9 2.8 1 .1 2-.5 2.7-1.3Z" fill="#141414" />
+              </svg>
+              <span>
+                <small>COMING SOON</small>
+                <strong>App Store</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
   );
 }
