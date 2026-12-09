@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, KeyRound, LockKeyhole, LogIn, UserPlus, UserRound } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  KeyRound,
+  LockKeyhole,
+  LogIn,
+  Mail,
+  Phone,
+  UserPlus,
+  UserRound,
+} from "lucide-react";
 import { useShopping } from "../context/ShoppingContext";
 
 function GoogleIcon() {
@@ -16,16 +26,27 @@ function GoogleIcon() {
 
 export default function AuthPage({ mode = "login" }) {
   const isSignup = mode === "signup";
-  const { createDemoAccount, notify, signInDemoAccount } = useShopping();
+  const {
+    createDemoAccount,
+    hasDemoAccountForEmail,
+    notify,
+    signInDemoAccount,
+  } = useShopping();
   const location = useLocation();
   const navigate = useNavigate();
   const [identity, setIdentity] = useState("");
   const [username, setUsername] = useState("");
+  const [loginMethod, setLoginMethod] = useState("email");
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+254");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formError, setFormError] = useState("");
+  const [showPasswordReset, setShowPasswordReset] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
 
   function submitAuth(event) {
     event.preventDefault();
@@ -34,16 +55,32 @@ export default function AuthPage({ mode = "login" }) {
       return;
     }
 
+    if (!isSignup && loginMethod === "phone") {
+      const countryDigits = phoneCountryCode.replace(/\D/g, "");
+      const numberDigits = phoneNumber.replace(/\D/g, "");
+      if (!countryDigits || countryDigits.length > 4 || numberDigits.length < 6 || numberDigits.length > 14) {
+        setFormError("Enter a valid country code and phone number.");
+        return;
+      }
+    }
+
     const result = isSignup
-      ? createDemoAccount(identity, username)
-      : { success: signInDemoAccount(identity), reason: "account-not-found" };
+      ? createDemoAccount(identity, username, phoneCountryCode, phoneNumber)
+      : {
+        success: loginMethod === "email"
+          ? signInDemoAccount(identity)
+          : signInDemoAccount("", phoneCountryCode, phoneNumber),
+        reason: "account-not-found",
+      };
 
     if (!result.success) {
       const errorMessages = {
         "invalid-email": "Enter a valid email address.",
         "invalid-username": "Use 3–24 letters, numbers, dots, underscores or hyphens for your username.",
+        "invalid-phone": "Enter a valid country code and phone number.",
         "email-taken": "An account with this email already exists in this browser. Log in instead.",
         "username-taken": "That username is already in use.",
+        "phone-taken": "That phone number belongs to another demo account.",
         "account-not-found": "No demo account with this email or phone exists in this browser. Sign up first.",
       };
       setFormError(errorMessages[result.reason] ?? "We could not continue. Check your details and try again.");
@@ -55,6 +92,18 @@ export default function AuthPage({ mode = "login" }) {
       ? "Demo account created. No verification email was sent; confirm your email from the dashboard."
       : "Signed in to your local demo account. Passwords are not checked.");
     navigate(location.state?.from?.pathname ?? "/account", { replace: true });
+  }
+
+  function checkPasswordReset() {
+    const normalizedEmail = resetEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setResetMessage("Enter a valid email address.");
+      return;
+    }
+
+    setResetMessage(hasDemoAccountForEmail(normalizedEmail)
+      ? "Demo account found. This preview cannot email a reset link, and passwords are not stored."
+      : "No demo account is registered with that email address.");
   }
 
   return (
@@ -93,11 +142,15 @@ export default function AuthPage({ mode = "login" }) {
                 Username
                 <span className="auth-input-wrap">
                   <UserRound size={17} aria-hidden="true" />
+                  <span className="auth-input-divider" aria-hidden="true" />
                   <input
                     autoComplete="nickname"
                     maxLength={24}
                     minLength={3}
-                    onChange={(event) => setUsername(event.target.value)}
+                    onChange={(event) => {
+                      setUsername(event.target.value);
+                      setFormError("");
+                    }}
                     placeholder="e.g. hungryfoodie"
                     required
                     value={username}
@@ -106,28 +159,118 @@ export default function AuthPage({ mode = "login" }) {
                 <small className="form-field-hint">3–24 letters, numbers, dots, underscores or hyphens.</small>
               </label>
             )}
-            <label className="form-field">
-              {isSignup ? "Email address" : "Email or phone number"}
-              <span className="auth-input-wrap">
-                <input
-                  autoComplete="username"
-                  onChange={(event) => setIdentity(event.target.value)}
-                  placeholder={isSignup ? "you@example.com" : "you@example.com or +254..."}
-                  required
-                  type={isSignup ? "email" : "text"}
-                  value={identity}
-                />
-              </span>
-              {isSignup && (
-                <small className="form-field-hint">
-                  Email verification is a demo step; this preview does not send email.
-                </small>
-              )}
-            </label>
+            {!isSignup && (
+              <div className="auth-login-method" aria-label="Choose sign-in method">
+                <button
+                  aria-pressed={loginMethod === "email"}
+                  className={loginMethod === "email" ? "selected" : ""}
+                  onClick={() => setLoginMethod("email")}
+                  type="button"
+                >
+                  Email
+                </button>
+                <button
+                  aria-pressed={loginMethod === "phone"}
+                  className={loginMethod === "phone" ? "selected" : ""}
+                  onClick={() => setLoginMethod("phone")}
+                  type="button"
+                >
+                  Phone
+                </button>
+              </div>
+            )}
+            {(isSignup || loginMethod === "email") ? (
+              <label className="form-field">
+                Email address
+                <span className="auth-input-wrap">
+                  <Mail size={17} aria-hidden="true" />
+                  <span className="auth-input-divider" aria-hidden="true" />
+                  <input
+                    autoComplete="username"
+                    onChange={(event) => {
+                      setIdentity(event.target.value);
+                      setFormError("");
+                    }}
+                    placeholder="you@example.com"
+                    required
+                    type="email"
+                    value={identity}
+                  />
+                </span>
+                {isSignup && (
+                  <small className="form-field-hint">
+                    Email verification is a demo step; this preview does not send email.
+                  </small>
+                )}
+              </label>
+            ) : (
+              <div className="form-field">
+                <label htmlFor="auth-phone-number">Phone number</label>
+                <span className="auth-input-wrap auth-phone-input">
+                  <Phone size={17} aria-hidden="true" />
+                  <span className="auth-input-divider" aria-hidden="true" />
+                  <input
+                    aria-label="Country calling code"
+                    autoComplete="tel-country-code"
+                    className="auth-country-code"
+                    inputMode="tel"
+                    onChange={(event) => setPhoneCountryCode(event.target.value)}
+                    required
+                    value={phoneCountryCode}
+                  />
+                  <span className="auth-input-divider" aria-hidden="true" />
+                  <input
+                    autoComplete="tel-national"
+                    id="auth-phone-number"
+                    inputMode="tel"
+                    onChange={(event) => {
+                      setPhoneNumber(event.target.value);
+                      setFormError("");
+                    }}
+                    placeholder="712 345 678"
+                    required
+                    type="tel"
+                    value={phoneNumber}
+                  />
+                </span>
+              </div>
+            )}
+            {isSignup && (
+              <div className="form-field">
+                <label htmlFor="signup-phone-number">Phone number (optional)</label>
+                <span className="auth-input-wrap auth-phone-input">
+                  <Phone size={17} aria-hidden="true" />
+                  <span className="auth-input-divider" aria-hidden="true" />
+                  <input
+                    aria-label="Country calling code"
+                    autoComplete="tel-country-code"
+                    className="auth-country-code"
+                    inputMode="tel"
+                    onChange={(event) => setPhoneCountryCode(event.target.value)}
+                    value={phoneCountryCode}
+                  />
+                  <span className="auth-input-divider" aria-hidden="true" />
+                  <input
+                    autoComplete="tel-national"
+                    id="signup-phone-number"
+                    inputMode="tel"
+                    onChange={(event) => {
+                      setPhoneNumber(event.target.value);
+                      setFormError("");
+                    }}
+                    placeholder="712 345 678"
+                    type="tel"
+                    value={phoneNumber}
+                  />
+                </span>
+                <small className="form-field-hint">Enter your country code and number separately.</small>
+              </div>
+            )}
             <div className="form-field">
               <label htmlFor="auth-password">Password</label>
               <span className="auth-input-wrap">
                 <LockKeyhole size={17} aria-hidden="true" />
+                <span className="auth-input-divider" aria-hidden="true" />
                 <input
                   autoComplete={isSignup ? "new-password" : "current-password"}
                   id="auth-password"
@@ -154,6 +297,7 @@ export default function AuthPage({ mode = "login" }) {
                 <label htmlFor="auth-confirm-password">Confirm password</label>
                 <span className="auth-input-wrap">
                   <LockKeyhole size={17} aria-hidden="true" />
+                  <span className="auth-input-divider" aria-hidden="true" />
                   <input
                     autoComplete="new-password"
                     id="auth-confirm-password"
@@ -176,13 +320,38 @@ export default function AuthPage({ mode = "login" }) {
             )}
             {formError && <p className="auth-form-error" role="alert">{formError}</p>}
             {!isSignup && (
-              <button
-                className="forgot-password"
-                type="button"
-                onClick={() => notify("Password recovery will be available when accounts are connected")}
-              >
-                <KeyRound size={13} aria-hidden="true" /> Forgot password?
-              </button>
+              <>
+                <button
+                  aria-expanded={showPasswordReset}
+                  className="forgot-password"
+                  type="button"
+                  onClick={() => {
+                    setShowPasswordReset((visible) => !visible);
+                    setResetEmail(identity);
+                    setResetMessage("");
+                  }}
+                >
+                  <KeyRound size={13} aria-hidden="true" /> Forgot password?
+                </button>
+                {showPasswordReset && (
+                  <div className="auth-reset-panel">
+                    <label className="form-field">
+                      Email address
+                      <input
+                        autoComplete="email"
+                        onChange={(event) => setResetEmail(event.target.value)}
+                        placeholder="you@example.com"
+                        type="email"
+                        value={resetEmail}
+                      />
+                    </label>
+                    <button className="button button-outline" onClick={checkPasswordReset} type="button">
+                      Check account
+                    </button>
+                    {resetMessage && <p role="status">{resetMessage}</p>}
+                  </div>
+                )}
+              </>
             )}
             <button className="button button-primary auth-submit" type="submit">
               {isSignup ? <UserPlus size={17} aria-hidden="true" /> : <LogIn size={17} aria-hidden="true" />}

@@ -414,7 +414,16 @@
 .account-profile-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .account-profile-actions .button { min-height: 36px; padding: 8px 12px; font-size: 10px; }
 .account-inline-link { display: inline-flex; align-items: center; gap: 6px; color: #4d7c0f; font-size: 11px; font-weight: 800; text-decoration: none; }
-.account-profile-panel .account-inline-link { margin-top: auto; padding-top: 18px; }
+.account-profile-panel .account-signout { width: 100%; margin-top: auto; }
+.account-avatar-editor { display: flex; align-items: center; gap: 12px; }
+.account-avatar-editor .account-profile-avatar { width: 54px; height: 54px; flex-basis: 54px; }
+.account-profile-form .account-avatar-upload { position: relative; display: inline-flex; width: max-content; min-height: 34px; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #4b5563; font-size: 10px; font-weight: 750; cursor: pointer; }
+.account-profile-form .account-avatar-upload input { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; border: 0; opacity: 0; }
+.account-avatar-editor > small { color: #9ca3af; font-size: 9px; }
+.account-phone-fields { display: flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+.account-phone-fields:focus-within { border-color: #84cc16; box-shadow: 0 0 0 3px rgba(132,204,22,.12); }
+.account-profile-form .account-phone-fields input { min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
+.account-profile-form .account-phone-fields input.account-country-code { width: 66px; flex: 0 0 66px; }
 .account-orders-section,
 .account-wallet-activity { margin-top: 20px; }
 .account-order-list,
@@ -744,6 +753,7 @@
   color: #9ca3af;
 }
 .auth-input-wrap:focus-within { border-color: #84cc16; box-shadow: 0 0 0 3px rgba(132,204,22,.12); }
+.auth-input-divider { width: 1px; height: 19px; flex: 0 0 1px; margin: 0 2px; background: #e5e7eb; }
 .auth-input-wrap input,
 .auth-input-wrap input:focus {
   min-width: 0;
@@ -754,9 +764,21 @@
   background: transparent;
   box-shadow: none;
 }
-.auth-password-toggle { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #6b7280; }
-.auth-password-toggle:hover { background: #f3f4f6; color: #365314; }
+.auth-phone-input { gap: 8px; }
+.auth-phone-input input.auth-country-code { width: 55px; flex: 0 0 55px; }
+.auth-phone-input input:last-child { flex: 1; }
+.auth-password-toggle { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border: 1px solid #e5e7eb; border-radius: 50%; background: #f9fafb; color: #6b7280; }
+.auth-password-toggle:hover { border-color: #d3e8b3; background: #f1f9e6; color: #365314; }
 .auth-form-error { margin: 10px 0 0; color: #b91c1c; font-size: 11px; line-height: 1.45; }
+.auth-login-method { display: flex; gap: 4px; margin-top: 16px; padding: 4px; border: 1px solid #e5e7eb; border-radius: 999px; background: #f9fafb; }
+.auth-login-method button { flex: 1; min-height: 32px; border: 0; border-radius: 999px; background: transparent; color: #6b7280; font: inherit; font-size: 11px; font-weight: 750; }
+.auth-login-method button.selected { background: #fff; color: #365314; box-shadow: 0 2px 7px rgba(17,24,39,.08); }
+.auth-reset-panel { display: grid; gap: 10px; margin-top: 12px; padding: 14px; border: 1px solid #e5e7eb; border-radius: 14px; background: #f9fafb; }
+.auth-reset-panel .form-field { margin: 0; }
+.auth-reset-panel input { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid #e5e7eb; border-radius: 9px; outline: 0; background: #fff; font: inherit; font-size: 11px; }
+.auth-reset-panel input:focus { border-color: #84cc16; box-shadow: 0 0 0 3px rgba(132,204,22,.12); }
+.auth-reset-panel .button { min-height: 38px; padding: 8px 12px; font-size: 10px; }
+.auth-reset-panel p { margin: 0; color: #6b7280; font-size: 10px; line-height: 1.45; }
 .forgot-password { display: flex; align-items: center; gap: 5px; margin: 10px 0 0 auto; padding: 0; border: 0; background: transparent; color: #4d7c0f; font: inherit; font-size: 11px; font-weight: 750; }
 .auth-submit { width: 100%; min-height: 48px; margin-top: 20px; border-radius: 13px; box-shadow: 0 9px 22px rgba(132,204,22,.2); }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 23px 0 16px; color: #9ca3af; font-size: 11px; }

@@ -145,7 +145,7 @@ export default function SiteHeader() {
                 className="site-account-link"
                 to="/account"
               >
-                <img alt="" src="/profile-avatar.svg" />
+                <img alt="" src={account.avatar || "/profile-avatar.svg"} />
                 <span>{account.username}</span>
               </NavLink>
             </>

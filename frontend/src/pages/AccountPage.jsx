@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  Camera,
   Check,
   Clock,
   Landmark,
@@ -34,12 +35,24 @@ export default function AccountPage() {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [profileUsername, setProfileUsername] = useState(account.username);
   const [profileIdentity, setProfileIdentity] = useState(account.identity);
+  const [profilePhoneCountryCode, setProfilePhoneCountryCode] = useState(account.phoneCountryCode);
+  const [profilePhoneNumber, setProfilePhoneNumber] = useState(account.phoneNumber);
+  const [profileAvatar, setProfileAvatar] = useState(account.avatar);
   const [profileError, setProfileError] = useState("");
 
   useEffect(() => {
     setProfileUsername(account.username);
     setProfileIdentity(account.identity);
-  }, [account.identity, account.username]);
+    setProfilePhoneCountryCode(account.phoneCountryCode);
+    setProfilePhoneNumber(account.phoneNumber);
+    setProfileAvatar(account.avatar);
+  }, [
+    account.avatar,
+    account.identity,
+    account.phoneCountryCode,
+    account.phoneNumber,
+    account.username,
+  ]);
 
   function addFunds() {
     if (addWalletFunds(selectedAmount)) {
@@ -49,13 +62,21 @@ export default function AccountPage() {
 
   function saveProfile(event) {
     event.preventDefault();
-    const result = updateDemoProfile({ identity: profileIdentity, username: profileUsername });
+    const result = updateDemoProfile({
+      identity: profileIdentity,
+      username: profileUsername,
+      phoneCountryCode: profilePhoneCountryCode,
+      phoneNumber: profilePhoneNumber,
+      avatar: profileAvatar,
+    });
     if (!result.success) {
       const errorMessages = {
         "invalid-email": "Enter a valid email address.",
         "invalid-username": "Use 3–24 letters, numbers, dots, underscores or hyphens.",
+        "invalid-phone": "Enter a valid country calling code and phone number.",
         "username-taken": "That username is already in use.",
         "email-taken": "That email belongs to another demo account.",
+        "phone-taken": "That phone number belongs to another demo account.",
       };
       setProfileError(errorMessages[result.reason] ?? "We could not save these details.");
       return;
@@ -66,6 +87,33 @@ export default function AccountPage() {
     notify(result.emailChangeRequested
       ? "Username saved. Confirm the email change below; no email was sent."
       : "Your profile details were updated.");
+  }
+
+  function chooseProfileImage(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setProfileError("Choose a JPG, PNG or WebP profile image.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      setProfileError("Choose an image smaller than 512 KB.");
+      event.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setProfileError("We could not load that profile image.");
+        return;
+      }
+      setProfileAvatar(reader.result);
+      setProfileError("");
+    };
+    reader.onerror = () => setProfileError("We could not read that profile image.");
+    reader.readAsDataURL(file);
   }
 
   function verifyEmail() {
@@ -93,16 +141,13 @@ export default function AccountPage() {
     <main className="app-page account-page">
       <header className="account-page-heading">
         <div>
-          <img className="account-profile-avatar" src="/profile-avatar.svg" alt="" />
+          <img className="account-profile-avatar" src={account.avatar || "/profile-avatar.svg"} alt="" />
           <div className="account-page-title">
             <p className="eyebrow">MEMBER DASHBOARD</p>
             <h1>Welcome, {account.username}</h1>
             <p>Your orders and demo wallet, together in one place.</p>
           </div>
         </div>
-        <button className="button button-outline account-signout" onClick={signOut} type="button">
-          <LogOut size={16} /> Sign out
-        </button>
       </header>
 
       {account.pendingIdentity ? (
@@ -188,6 +233,22 @@ export default function AccountPage() {
           </div>
           {isEditingProfile ? (
             <form className="account-profile-form" onSubmit={saveProfile}>
+              <div className="account-avatar-editor">
+                <img
+                  alt="Profile preview"
+                  className="account-profile-avatar"
+                  src={profileAvatar || "/profile-avatar.svg"}
+                />
+                <label className="account-avatar-upload">
+                  <Camera size={14} /> Change profile image
+                  <input
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={chooseProfileImage}
+                    type="file"
+                  />
+                </label>
+                <small>JPG, PNG or WebP, up to 512 KB.</small>
+              </div>
               <label>
                 Username
                 <input
@@ -209,6 +270,29 @@ export default function AccountPage() {
                   value={profileIdentity}
                 />
               </label>
+              <label>
+                Phone number
+                <span className="account-phone-fields">
+                  <input
+                    aria-label="Country calling code"
+                    autoComplete="tel-country-code"
+                    className="account-country-code"
+                    inputMode="tel"
+                    onChange={(event) => setProfilePhoneCountryCode(event.target.value)}
+                    value={profilePhoneCountryCode}
+                  />
+                  <span className="auth-input-divider" aria-hidden="true" />
+                  <input
+                    aria-label="Phone number"
+                    autoComplete="tel-national"
+                    inputMode="tel"
+                    onChange={(event) => setProfilePhoneNumber(event.target.value)}
+                    placeholder="712 345 678"
+                    type="tel"
+                    value={profilePhoneNumber}
+                  />
+                </span>
+              </label>
               {profileError && <p className="account-profile-error" role="alert">{profileError}</p>}
               <small>Email changes require confirmation. This demo does not send an email.</small>
               <div className="account-profile-actions">
@@ -219,6 +303,9 @@ export default function AccountPage() {
                     setProfileError("");
                     setProfileUsername(account.username);
                     setProfileIdentity(account.identity);
+                    setProfilePhoneCountryCode(account.phoneCountryCode);
+                    setProfilePhoneNumber(account.phoneNumber);
+                    setProfileAvatar(account.avatar);
                   }}
                   type="button"
                 >
@@ -233,6 +320,12 @@ export default function AccountPage() {
               <strong className="account-profile-identity">{account.username}</strong>
               <p className="account-profile-label">Email address</p>
               <strong className="account-profile-identity">{account.identity}</strong>
+              <p className="account-profile-label">Phone number</p>
+              <strong className="account-profile-identity">
+                {account.phoneNumber
+                  ? `${account.phoneCountryCode} ${account.phoneNumber}`
+                  : "Not added"}
+              </strong>
               <span className={`account-email-status${account.emailVerified ? " verified" : ""}`}>
                 {account.emailVerified ? "Email verified (demo)" : "Email not verified"}
               </span>
@@ -241,9 +334,9 @@ export default function AccountPage() {
               </p>
             </>
           )}
-          <Link className="account-inline-link" to="/orders">
-            View order history <ArrowRight size={15} />
-          </Link>
+          <button className="button button-outline account-signout" onClick={signOut} type="button">
+            <LogOut size={16} /> Sign out
+          </button>
         </section>
       </div>
 

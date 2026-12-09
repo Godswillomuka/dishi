@@ -11,6 +11,30 @@ const DEMO_ACCOUNTS_KEY = "dishi-demo-accounts";
 const DEMO_SESSION_KEY = "dishi-demo-session";
 const ShoppingContext = createContext(null);
 
+function normalizeCountryCode(value = "") {
+  const digits = value.replace(/\D/g, "");
+  return digits.length > 0 && digits.length <= 4 ? `+${digits}` : null;
+}
+
+function normalizePhoneNumber(value = "") {
+  return value.replace(/\D/g, "");
+}
+
+function getNormalizedPhone(countryCode = "", number = "") {
+  if (!number.trim()) return "";
+
+  const normalizedCountryCode = normalizeCountryCode(countryCode);
+  const normalizedNumber = normalizePhoneNumber(number);
+  if (!normalizedCountryCode || normalizedNumber.length < 6 || normalizedNumber.length > 14) {
+    return null;
+  }
+  return `${normalizedCountryCode}${normalizedNumber}`;
+}
+
+function getAccountPhone(account) {
+  return getNormalizedPhone(account.phoneCountryCode, account.phoneNumber);
+}
+
 function loadDemoAccounts() {
   const savedAccounts = window.localStorage.getItem(DEMO_ACCOUNTS_KEY);
   if (!savedAccounts) return {};
@@ -23,6 +47,9 @@ function loadDemoAccounts() {
         ...account,
         username: account.username || account.displayName || "Dishi member",
         emailVerified: account.emailVerified ?? true,
+        phoneCountryCode: account.phoneCountryCode ?? "+254",
+        phoneNumber: account.phoneNumber ?? "",
+        avatar: account.avatar ?? "",
         walletTransactions: account.walletTransactions ?? [],
         orders: account.orders ?? [],
         notifications: account.notifications ?? [],
@@ -91,7 +118,7 @@ export function ShoppingProvider({ children }) {
     }
   }, [activeIdentity, accounts]);
 
-  const createDemoAccount = useCallback((identity, username) => {
+  const createDemoAccount = useCallback((identity, username, phoneCountryCode, phoneNumber) => {
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
     const normalizedUsername = username.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentity)) {
@@ -100,6 +127,8 @@ export function ShoppingProvider({ children }) {
     if (!/^[a-zA-Z0-9._-]{3,24}$/.test(normalizedUsername)) {
       return { success: false, reason: "invalid-username" };
     }
+    const normalizedPhone = getNormalizedPhone(phoneCountryCode, phoneNumber);
+    if (normalizedPhone === null) return { success: false, reason: "invalid-phone" };
     if (accounts[normalizedIdentity]) {
       return { success: false, reason: "email-taken" };
     }
@@ -108,12 +137,20 @@ export function ShoppingProvider({ children }) {
     )) {
       return { success: false, reason: "username-taken" };
     }
+    if (normalizedPhone && Object.values(accounts).some(
+      (savedAccount) => getAccountPhone(savedAccount) === normalizedPhone,
+    )) {
+      return { success: false, reason: "phone-taken" };
+    }
 
     const newAccount = withNotification({
       identity: normalizedIdentity,
       username: normalizedUsername,
       displayName: normalizedUsername,
       emailVerified: false,
+      phoneCountryCode: normalizeCountryCode(phoneCountryCode) ?? "+254",
+      phoneNumber: normalizePhoneNumber(phoneNumber),
+      avatar: "",
       walletBalance: 0,
       walletTransactions: [],
       orders: [],
@@ -128,26 +165,42 @@ export function ShoppingProvider({ children }) {
     return { success: true };
   }, [accounts]);
 
-  const signInDemoAccount = useCallback((identity) => {
+  const signInDemoAccount = useCallback((identity, phoneCountryCode, phoneNumber) => {
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
-    if (!accounts[normalizedIdentity]) return false;
-    setActiveIdentity(normalizedIdentity);
+    const normalizedPhone = getNormalizedPhone(phoneCountryCode, phoneNumber);
+    const matchedIdentity = accounts[normalizedIdentity]
+      ? normalizedIdentity
+      : normalizedPhone && normalizedPhone !== null
+        ? Object.entries(accounts).find(([, savedAccount]) =>
+          getAccountPhone(savedAccount) === normalizedPhone,
+        )?.[0]
+        : "";
+    if (!matchedIdentity) return false;
+    setActiveIdentity(matchedIdentity);
     return true;
   }, [accounts]);
 
   const signOutDemoAccount = useCallback(() => setActiveIdentity(""), []);
 
-  const updateDemoProfile = useCallback(({ identity, username }) => {
+  const updateDemoProfile = useCallback(({
+    identity,
+    username,
+    phoneCountryCode,
+    phoneNumber,
+    avatar,
+  }) => {
     if (!account) return { success: false, reason: "not-signed-in" };
 
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
     const normalizedUsername = username.trim();
+    const normalizedPhone = getNormalizedPhone(phoneCountryCode, phoneNumber);
     if (!/^[a-zA-Z0-9._-]{3,24}$/.test(normalizedUsername)) {
       return { success: false, reason: "invalid-username" };
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentity)) {
       return { success: false, reason: "invalid-email" };
     }
+    if (normalizedPhone === null) return { success: false, reason: "invalid-phone" };
     if (Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
       savedIdentity !== activeIdentity
       && savedAccount.username.toLowerCase() === normalizedUsername.toLowerCase(),
@@ -157,12 +210,20 @@ export function ShoppingProvider({ children }) {
     if (normalizedIdentity !== activeIdentity && accounts[normalizedIdentity]) {
       return { success: false, reason: "email-taken" };
     }
+    if (normalizedPhone && Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
+      savedIdentity !== activeIdentity && getAccountPhone(savedAccount) === normalizedPhone,
+    )) {
+      return { success: false, reason: "phone-taken" };
+    }
 
     const emailChangeRequested = normalizedIdentity !== activeIdentity;
     const updatedAccount = withNotification({
       ...account,
       username: normalizedUsername,
       displayName: normalizedUsername,
+      phoneCountryCode: normalizeCountryCode(phoneCountryCode) ?? "+254",
+      phoneNumber: normalizePhoneNumber(phoneNumber),
+      avatar,
       ...(emailChangeRequested ? { pendingIdentity: normalizedIdentity } : {}),
     }, emailChangeRequested
       ? "Profile name updated. Confirm your new email to apply the address change."
@@ -174,6 +235,11 @@ export function ShoppingProvider({ children }) {
     }));
     return { success: true, emailChangeRequested };
   }, [account, accounts, activeIdentity]);
+
+  const hasDemoAccountForEmail = useCallback((identity) => {
+    const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
+    return Boolean(accounts[normalizedIdentity]);
+  }, [accounts]);
 
   const verifyDemoEmail = useCallback(() => {
     if (!account || account.emailVerified) return false;
@@ -375,6 +441,7 @@ export function ShoppingProvider({ children }) {
         recordOrder,
         createDemoAccount,
         signInDemoAccount,
+        hasDemoAccountForEmail,
         signOutDemoAccount,
         updateDemoProfile,
         verifyDemoEmail,
