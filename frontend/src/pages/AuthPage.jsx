@@ -57,8 +57,15 @@ export default function AuthPage({ mode = "login" }) {
 
     if (!isSignup && loginMethod === "phone") {
       const countryDigits = phoneCountryCode.replace(/\D/g, "");
-      const numberDigits = phoneNumber.replace(/\D/g, "");
-      if (!countryDigits || countryDigits.length > 4 || numberDigits.length < 6 || numberDigits.length > 14) {
+      const enteredDigits = phoneNumber.replace(/\D/g, "");
+      const numberDigits = enteredDigits.startsWith("0") ? enteredDigits.slice(1) : enteredDigits;
+      if (
+        !countryDigits
+        || countryDigits.length > 4
+        || numberDigits.length < 6
+        || numberDigits.length > 14
+        || (countryDigits === "254" && numberDigits.length !== 9)
+      ) {
         setFormError("Enter a valid country code and phone number.");
         return;
       }
@@ -77,7 +84,7 @@ export default function AuthPage({ mode = "login" }) {
       const errorMessages = {
         "invalid-email": "Enter a valid email address.",
         "invalid-username": "Use 3–24 letters, numbers, dots, underscores or hyphens for your username.",
-        "invalid-phone": "Enter a valid country code and phone number.",
+        "invalid-phone": "Enter a valid country code and phone number. Kenyan numbers need 9 digits after +254.",
         "email-taken": "An account with this email already exists in this browser. Log in instead.",
         "username-taken": "That username is already in use.",
         "phone-taken": "That phone number belongs to another demo account.",
@@ -237,7 +244,7 @@ export default function AuthPage({ mode = "login" }) {
             )}
             {isSignup && (
               <div className="form-field">
-                <label htmlFor="signup-phone-number">Phone number (optional)</label>
+                <label htmlFor="signup-phone-number">Phone number</label>
                 <span className="auth-input-wrap auth-phone-input">
                   <Phone size={17} aria-hidden="true" />
                   <span className="auth-input-divider" aria-hidden="true" />
@@ -247,6 +254,7 @@ export default function AuthPage({ mode = "login" }) {
                     className="auth-country-code"
                     inputMode="tel"
                     onChange={(event) => setPhoneCountryCode(event.target.value)}
+                    required
                     value={phoneCountryCode}
                   />
                   <span className="auth-input-divider" aria-hidden="true" />
@@ -259,11 +267,12 @@ export default function AuthPage({ mode = "login" }) {
                       setFormError("");
                     }}
                     placeholder="712 345 678"
+                    required
                     type="tel"
                     value={phoneNumber}
                   />
                 </span>
-                <small className="form-field-hint">Enter your country code and number separately.</small>
+                <small className="form-field-hint">Required. Enter your country code and number separately.</small>
               </div>
             )}
             <div className="form-field">

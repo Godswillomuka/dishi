@@ -14,7 +14,7 @@ import {
   Smartphone,
   Wallet,
 } from "lucide-react";
-import { useShopping } from "../context/ShoppingContext";
+import { normalizePhoneNumber, useShopping } from "../context/ShoppingContext";
 import { formatCurrency } from "../utils/formatCurrency";
 
 const TOP_UP_AMOUNTS = [500, 1000, 2000];
@@ -36,7 +36,7 @@ export default function AccountPage() {
   const [profileUsername, setProfileUsername] = useState(account.username);
   const [profileIdentity, setProfileIdentity] = useState(account.identity);
   const [profilePhoneCountryCode, setProfilePhoneCountryCode] = useState(account.phoneCountryCode);
-  const [profilePhoneNumber, setProfilePhoneNumber] = useState(account.phoneNumber);
+  const [profilePhoneNumber, setProfilePhoneNumber] = useState(normalizePhoneNumber(account.phoneNumber));
   const [profileAvatar, setProfileAvatar] = useState(account.avatar);
   const [profileError, setProfileError] = useState("");
 
@@ -44,7 +44,7 @@ export default function AccountPage() {
     setProfileUsername(account.username);
     setProfileIdentity(account.identity);
     setProfilePhoneCountryCode(account.phoneCountryCode);
-    setProfilePhoneNumber(account.phoneNumber);
+    setProfilePhoneNumber(normalizePhoneNumber(account.phoneNumber));
     setProfileAvatar(account.avatar);
   }, [
     account.avatar,
@@ -132,9 +132,9 @@ export default function AccountPage() {
   }
 
   function signOut() {
+    navigate("/", { replace: true });
     signOutDemoAccount();
     notify("Signed out of your local demo account");
-    navigate("/");
   }
 
   return (
@@ -279,6 +279,7 @@ export default function AccountPage() {
                     className="account-country-code"
                     inputMode="tel"
                     onChange={(event) => setProfilePhoneCountryCode(event.target.value)}
+                    required
                     value={profilePhoneCountryCode}
                   />
                   <span className="auth-input-divider" aria-hidden="true" />
@@ -288,6 +289,7 @@ export default function AccountPage() {
                     inputMode="tel"
                     onChange={(event) => setProfilePhoneNumber(event.target.value)}
                     placeholder="712 345 678"
+                    required
                     type="tel"
                     value={profilePhoneNumber}
                   />
@@ -304,7 +306,7 @@ export default function AccountPage() {
                     setProfileUsername(account.username);
                     setProfileIdentity(account.identity);
                     setProfilePhoneCountryCode(account.phoneCountryCode);
-                    setProfilePhoneNumber(account.phoneNumber);
+                    setProfilePhoneNumber(normalizePhoneNumber(account.phoneNumber));
                     setProfileAvatar(account.avatar);
                   }}
                   type="button"
@@ -322,8 +324,8 @@ export default function AccountPage() {
               <strong className="account-profile-identity">{account.identity}</strong>
               <p className="account-profile-label">Phone number</p>
               <strong className="account-profile-identity">
-                {account.phoneNumber
-                  ? `${account.phoneCountryCode} ${account.phoneNumber}`
+                {normalizePhoneNumber(account.phoneNumber)
+                  ? `${account.phoneCountryCode} ${normalizePhoneNumber(account.phoneNumber)}`
                   : "Not added"}
               </strong>
               <span className={`account-email-status${account.emailVerified ? " verified" : ""}`}>
@@ -334,9 +336,11 @@ export default function AccountPage() {
               </p>
             </>
           )}
-          <button className="button button-outline account-signout" onClick={signOut} type="button">
-            <LogOut size={16} /> Sign out
-          </button>
+          {!isEditingProfile && (
+            <button className="button button-outline account-signout" onClick={signOut} type="button">
+              <LogOut size={16} /> Sign out
+            </button>
+          )}
         </section>
       </div>
 

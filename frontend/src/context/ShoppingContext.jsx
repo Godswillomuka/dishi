@@ -16,8 +16,9 @@ function normalizeCountryCode(value = "") {
   return digits.length > 0 && digits.length <= 4 ? `+${digits}` : null;
 }
 
-function normalizePhoneNumber(value = "") {
-  return value.replace(/\D/g, "");
+export function normalizePhoneNumber(value = "") {
+  const digits = value.replace(/\D/g, "");
+  return digits.startsWith("0") ? digits.slice(1) : digits;
 }
 
 function getNormalizedPhone(countryCode = "", number = "") {
@@ -26,6 +27,9 @@ function getNormalizedPhone(countryCode = "", number = "") {
   const normalizedCountryCode = normalizeCountryCode(countryCode);
   const normalizedNumber = normalizePhoneNumber(number);
   if (!normalizedCountryCode || normalizedNumber.length < 6 || normalizedNumber.length > 14) {
+    return null;
+  }
+  if (normalizedCountryCode === "+254" && normalizedNumber.length !== 9) {
     return null;
   }
   return `${normalizedCountryCode}${normalizedNumber}`;
@@ -48,7 +52,7 @@ function loadDemoAccounts() {
         username: account.username || account.displayName || "Dishi member",
         emailVerified: account.emailVerified ?? true,
         phoneCountryCode: account.phoneCountryCode ?? "+254",
-        phoneNumber: account.phoneNumber ?? "",
+        phoneNumber: normalizePhoneNumber(account.phoneNumber ?? ""),
         avatar: account.avatar ?? "",
         walletTransactions: account.walletTransactions ?? [],
         orders: account.orders ?? [],
@@ -128,7 +132,9 @@ export function ShoppingProvider({ children }) {
       return { success: false, reason: "invalid-username" };
     }
     const normalizedPhone = getNormalizedPhone(phoneCountryCode, phoneNumber);
-    if (normalizedPhone === null) return { success: false, reason: "invalid-phone" };
+    if (!phoneNumber.trim() || normalizedPhone === null) {
+      return { success: false, reason: "invalid-phone" };
+    }
     if (accounts[normalizedIdentity]) {
       return { success: false, reason: "email-taken" };
     }
@@ -137,7 +143,7 @@ export function ShoppingProvider({ children }) {
     )) {
       return { success: false, reason: "username-taken" };
     }
-    if (normalizedPhone && Object.values(accounts).some(
+    if (Object.values(accounts).some(
       (savedAccount) => getAccountPhone(savedAccount) === normalizedPhone,
     )) {
       return { success: false, reason: "phone-taken" };
@@ -200,7 +206,9 @@ export function ShoppingProvider({ children }) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedIdentity)) {
       return { success: false, reason: "invalid-email" };
     }
-    if (normalizedPhone === null) return { success: false, reason: "invalid-phone" };
+    if (!phoneNumber.trim() || normalizedPhone === null) {
+      return { success: false, reason: "invalid-phone" };
+    }
     if (Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
       savedIdentity !== activeIdentity
       && savedAccount.username.toLowerCase() === normalizedUsername.toLowerCase(),
@@ -210,7 +218,7 @@ export function ShoppingProvider({ children }) {
     if (normalizedIdentity !== activeIdentity && accounts[normalizedIdentity]) {
       return { success: false, reason: "email-taken" };
     }
-    if (normalizedPhone && Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
+    if (Object.entries(accounts).some(([savedIdentity, savedAccount]) =>
       savedIdentity !== activeIdentity && getAccountPhone(savedAccount) === normalizedPhone,
     )) {
       return { success: false, reason: "phone-taken" };

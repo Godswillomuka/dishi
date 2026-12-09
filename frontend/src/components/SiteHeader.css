@@ -44,17 +44,6 @@
 .site-nav-link:hover,
 .site-nav-link.active { color: #141414; }
 
-.site-nav-link.active::after {
-  position: absolute;
-  right: 0;
-  bottom: 1px;
-  left: 0;
-  height: 3px;
-  border-radius: 3px;
-  background: #84cc16;
-  content: "";
-}
-
 .site-header-actions {
   display: flex;
   align-items: center;
@@ -147,6 +136,24 @@
   font-weight: 750;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.site-login-link,
+.site-signup-link {
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.site-login-link:hover {
+  transform: translateY(-1px);
+  border-color: #84cc16;
+  background: #f7fee7;
+  color: #365314;
+  box-shadow: 0 7px 18px rgba(20,20,20,.1);
+}
+.site-signup-link:hover {
+  transform: translateY(-1px);
+  background: #a3e635;
+  color: #1a2e05;
+  box-shadow: 0 7px 18px rgba(20,20,20,.12);
 }
 
 .site-login-link { border: 1px solid #e5e7eb; background: #fff; color: #141414; }
@@ -254,4 +261,14 @@
 @media (max-width: 350px) {
   .site-signup-link { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
   .site-signup-link span { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .site-header.is-scrolled {
+    top: 8px;
+    width: calc(100% - 24px);
+    margin: 8px 12px 0;
+    border: 1px solid rgba(20,20,20,.08);
+    border-radius: 999px;
+  }
 }

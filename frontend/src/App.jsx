@@ -40,10 +40,15 @@ function ScrollToTop() {
 function RequireAccount() {
   const { isAuthenticated } = useShopping();
   const location = useLocation();
+  const unauthenticatedDestination = location.pathname === "/account" ? "/" : "/signup";
 
   return isAuthenticated
     ? <Outlet />
-    : <Navigate to="/signup" replace state={{ from: location }} />;
+    : <Navigate
+      to={unauthenticatedDestination}
+      replace
+      state={unauthenticatedDestination === "/signup" ? { from: location } : undefined}
+    />;
 }
 
 function RequireVerifiedEmail() {

@@ -15,6 +15,7 @@ const links = [
 export default function SiteHeader() {
   const [query, setQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const searchInputRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -34,6 +35,13 @@ export default function SiteHeader() {
     setNotificationsOpen(false);
   }, [location.pathname, location.search]);
 
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 8);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
+
   function submitSearch(event) {
     event.preventDefault();
     if (window.matchMedia("(max-width: 700px)").matches && !isSearchOpen) {
@@ -51,7 +59,7 @@ export default function SiteHeader() {
   }
 
   return (
-    <header className="site-header">
+    <header className={`site-header${isScrolled ? " is-scrolled" : ""}`}>
       <div className="site-header-inner">
         <NavLink className="site-brand" to="/" aria-label="Dishi home">
           Dishi<span>.</span>
