@@ -27,42 +27,11 @@ export default function CheckoutPage() {
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [instructions, setInstructions] = useState("");
-  const [payment, setPayment] = useState("");
-  const [cardholder, setCardholder] = useState("");
-  const [cardNumber, setCardNumber] = useState("");
-  const [cardExpiry, setCardExpiry] = useState("");
-  const [cardSecurityCode, setCardSecurityCode] = useState("");
 
   const subtotal = items.reduce((total, item) => total + itemPrice(item) * item.quantity, 0);
   const deliveryFee = subtotal === 0 || subtotal >= 1500 ? 0 : 150;
   const total = subtotal + deliveryFee;
   const canPayWithWallet = walletBalance >= total;
-  const selectedPayment = payment === "wallet" && !canPayWithWallet
-    ? "card"
-    : payment || (walletBalance > 0 && canPayWithWallet ? "wallet" : "card");
-
-  const paymentOptions = [
-    ...(walletBalance > 0
-      ? [{
-        id: "wallet",
-        title: "Dishi Wallet",
-        description: canPayWithWallet
-          ? `Available balance: ${formatCurrency(walletBalance)}`
-          : `Balance ${formatCurrency(walletBalance)} is below this order total.`,
-        disabled: !canPayWithWallet,
-      }]
-      : []),
-    {
-      id: "card",
-      title: "Card",
-      description: "Enter test card details to simulate checkout. No real charge is made.",
-    },
-    {
-      id: "cash",
-      title: "Cash on Delivery",
-      description: "Pay your rider when your order arrives.",
-    },
-  ];
 
   function submitOrder(event) {
     event.preventDefault();
@@ -77,9 +46,14 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (!canPayWithWallet) {
+      notify("Your wallet balance is too low. Add demo funds in My Account to place this order.");
+      return;
+    }
+
     const orderId = createOrderId();
-    if (selectedPayment === "wallet" && !debitWallet(total, `Order ${orderId}`)) {
-      notify("Your wallet balance is too low. Choose card or cash, or add demo funds in My Account.");
+    if (!debitWallet(total, `Order ${orderId}`)) {
+      notify("Your wallet balance is too low. Add demo funds in My Account to place this order.");
       return;
     }
 
@@ -91,7 +65,7 @@ export default function CheckoutPage() {
       address,
       phone,
       instructions,
-      payment: selectedPayment,
+      payment: "wallet",
       placedAt: new Date().toISOString(),
     };
     const trackedOrder = recordOrder(order);
@@ -167,99 +141,25 @@ export default function CheckoutPage() {
           <section className="checkout-panel">
             <div className="panel-heading">
               <span className="panel-icon"><Wallet size={18} /></span>
-              <div><h2>Payment method</h2><p>Choose your wallet, card, or cash option.</p></div>
+              <div><h2>Payment method</h2><p>Pay securely with your Dishi Wallet.</p></div>
             </div>
-            <div className="payment-options">
-              {paymentOptions.map((option) => (
-                <label
-                  className={`payment-option${selectedPayment === option.id ? " selected" : ""}${option.disabled ? " disabled" : ""}`}
-                  key={option.id}
-                >
-                  <input
-                    checked={selectedPayment === option.id}
-                    disabled={option.disabled}
-                    name="payment"
-                    onChange={() => {
-                      setPayment(option.id);
-                      if (option.id !== "card") {
-                        setCardholder("");
-                        setCardNumber("");
-                        setCardExpiry("");
-                        setCardSecurityCode("");
-                      }
-                    }}
-                    type="radio"
-                    value={option.id}
-                  />
-                  <span className="payment-radio" />
-                  <span><strong>{option.title}</strong><small>{option.description}</small></span>
-                  {selectedPayment === option.id && <Check size={17} className="payment-check" />}
-                </label>
-              ))}
+            <div className="payment-option selected wallet-only">
+              <span className="payment-radio" aria-hidden="true" />
+              <span>
+                <strong>Dishi Wallet</strong>
+                <small>
+                  {canPayWithWallet
+                    ? `Available balance: ${formatCurrency(walletBalance)}`
+                    : `Balance ${formatCurrency(walletBalance)} is below this order total.`}
+                </small>
+              </span>
+              <Check size={17} className="payment-check" />
             </div>
-            <p className="payment-demo-note">
-              {selectedPayment === "card"
-                ? "Demo only: use mock values, never real card details. Nothing is charged or saved; real payments need a secure provider."
-                : selectedPayment === "wallet"
-                  ? "Wallet top-ups use demo funds. Real payments require a secure payment provider."
-                  : "Pay your rider when the order arrives."}
-            </p>
-            {selectedPayment === "card" && (
-              <div className="card-payment-fields">
-                <label className="form-field">
-                cardholder name
-                  <input
-                    autoComplete="off"
-                    maxLength={60}
-                    onChange={(event) => setCardholder(event.target.value)}
-                    required
-                    value={cardholder}
-                  />
-                </label>
-                <label className="form-field">
-                card number
-                  <input
-                    autoComplete="off"
-                    inputMode="numeric"
-                    maxLength={19}
-                    onChange={(event) => {
-                      const digits = event.target.value.replace(/\D/g, "").slice(0, 16);
-                      setCardNumber(digits.replace(/(.{4})/g, "$1 ").trim());
-                    }}
-                    pattern="[0-9]{4} [0-9]{4} [0-9]{4} [0-9]{4}"
-                    placeholder="0000 0000 0000 0000"
-                    required
-                    title="Enter a 16-digit mock card number"
-                    value={cardNumber}
-                  />
-                </label>
-                <div className="card-payment-details">
-                  <label className="form-field">
-                    Expiry
-                    <input
-                      autoComplete="off"
-                      min={new Date().toISOString().slice(0, 7)}
-                      onChange={(event) => setCardExpiry(event.target.value)}
-                      required
-                      type="month"
-                      value={cardExpiry}
-                    />
-                  </label>
-                  <label className="form-field">
-                    Security code
-                    <input
-                      autoComplete="off"
-                      inputMode="numeric"
-                      maxLength={4}
-                      onChange={(event) => setCardSecurityCode(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                      pattern="[0-9]{3,4}"
-                      required
-                      title="Enter a 3- or 4-digit mock security code"
-                      value={cardSecurityCode}
-                    />
-                  </label>
-                </div>
-              </div>
+            <p className="payment-demo-note">Demo wallet funds only. No real payment is processed.</p>
+            {!canPayWithWallet && (
+              <Link className="button button-outline wallet-topup-link" to="/account">
+                Add demo funds
+              </Link>
             )}
           </section>
         </div>
@@ -283,7 +183,11 @@ export default function CheckoutPage() {
             <p><span>Delivery fee</span><strong>{deliveryFee ? formatCurrency(deliveryFee) : "Free"}</strong></p>
             <p className="summary-grand-total"><span>Total</span><strong>{formatCurrency(total)}</strong></p>
           </div>
-          <button className="button button-primary place-order-button" type="submit">
+          <button
+            className="button button-primary place-order-button"
+            disabled={!canPayWithWallet}
+            type="submit"
+          >
             Place order · {formatCurrency(total)}
           </button>
           <p className="secure-checkout-note">Demo checkout · No real payment is processed</p>

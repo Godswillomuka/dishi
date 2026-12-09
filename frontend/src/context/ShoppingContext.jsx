@@ -71,9 +71,21 @@ function loadDemoAccounts() {
     {},
     (value) => value && typeof value === "object" && !Array.isArray(value),
   );
+  const flattenedAccount = stored.value;
+  const flattenedIdentity = typeof flattenedAccount.identity === "string"
+    ? flattenedAccount.identity.trim().toLowerCase()
+    : "";
+  const isFlattenedAccount = Boolean(flattenedIdentity)
+    && typeof flattenedAccount.username === "string"
+    && Number.isFinite(flattenedAccount.walletBalance)
+    && Array.isArray(flattenedAccount.walletTransactions)
+    && Array.isArray(flattenedAccount.orders);
+  const accountEntries = isFlattenedAccount
+    ? [[flattenedIdentity, flattenedAccount]]
+    : Object.entries(stored.value);
   let invalidAccountFound = false;
   const accounts = Object.fromEntries(
-    Object.entries(stored.value).flatMap(([identity, account]) => {
+    accountEntries.flatMap(([identity, account]) => {
       if (!account || typeof account !== "object" || Array.isArray(account)) {
         invalidAccountFound = true;
         return [];
@@ -128,6 +140,7 @@ function loadDemoAccounts() {
     accounts,
     warning: stored.warning || (invalidAccountFound ? STORAGE_WARNING : ""),
     loadFailed: Boolean(stored.warning || invalidAccountFound),
+    migrated: isFlattenedAccount,
   };
 }
 
@@ -141,6 +154,7 @@ function loadDemoState() {
     reviews: reviewsResult.reviews,
     activeIdentity: accountResult.accounts[savedIdentity] ? savedIdentity : "",
     accountLoadFailed: accountResult.loadFailed,
+    accountsMigrated: accountResult.migrated,
     reviewsLoadFailed: Boolean(reviewsResult.warning),
     sessionLoadFailed: Boolean(sessionResult.warning),
     storageWarning: [
@@ -252,12 +266,16 @@ export function ShoppingProvider({ children }) {
                 : savedOrder),
             };
 
-            return nextStatus === "delivered"
+            const nextAccount = nextStatus === "delivered"
               ? withNotification(
                 updatedAccount,
                 `Order ${order.id} has been delivered. Enjoy your meal, and we hope to serve you again soon!`,
               )
               : updatedAccount;
+            return {
+              ...currentAccounts,
+              [identity]: nextAccount,
+            };
           });
         }, delay);
         timers.push(timer);
@@ -279,6 +297,12 @@ export function ShoppingProvider({ children }) {
     if (reviewsLoadFailed.current) return;
     window.localStorage.setItem(DEMO_REVIEWS_KEY, JSON.stringify(reviews));
   }, [reviews]);
+
+  useEffect(() => {
+    if (initialDemoState.accountsMigrated) {
+      persistDemoAccounts(accountsRef.current);
+    }
+  }, [initialDemoState.accountsMigrated]);
 
   useEffect(() => {
     if (!activeIdentity && !initialDemoState.accountLoadFailed && !initialDemoState.sessionLoadFailed) {
