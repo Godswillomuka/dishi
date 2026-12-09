@@ -204,22 +204,6 @@
 
 /* ══════════════ Featured Restaurants ══════════════ */
 .restaurant-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.restaurant-load-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin: 24px auto 0;
-  padding: 10px 17px;
-  border: 1px solid #d9e8c1;
-  border-radius: 999px;
-  background: #fff;
-  color: #4d7c0f;
-  font-size: 12px;
-  font-weight: 800;
-  transition: background .15s ease, transform .15s ease;
-}
-.restaurant-load-more:hover { transform: translateY(-1px); background: #f7fee7; }
 
 /* ══════════════ How Dishi Works ══════════════ */
 .how-section { padding-top: 44px; }

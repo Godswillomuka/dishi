@@ -325,6 +325,7 @@
 .menu-toolbar h2 { margin: 0; color: #141414; font-size: 21px; font-weight: 800; }
 .listing-summary > span,
 .menu-toolbar p { color: #6b7280; font-size: 12px; }
+.restaurant-load-more { display: flex; width: fit-content; margin: 24px auto 0; }
 .deal-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0 0 44px; }
 .deal-highlight {
   display: flex;

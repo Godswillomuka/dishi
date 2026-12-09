@@ -136,6 +136,10 @@
 
 .site-login-link,
 .site-signup-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   padding: 9px 16px;
   border-radius: 999px;
   font-size: 12px;
@@ -146,6 +150,8 @@
 
 .site-login-link { border: 1px solid #e5e7eb; background: #fff; color: #141414; }
 .site-signup-link { background: #84cc16; color: #1a2e05; }
+.site-login-link svg,
+.site-signup-link svg { flex: 0 0 auto; }
 
 @media (min-width: 701px) and (max-width: 1100px) {
   .site-header-inner { flex-wrap: wrap; gap: 8px 16px; }
@@ -155,15 +161,18 @@
 }
 
 @media (max-width: 700px) {
-  .site-header-inner { flex-wrap: wrap; gap: 7px; padding-block: 9px; }
+  .site-header-inner { flex-wrap: wrap; justify-content: flex-start; gap: 7px; padding-block: 9px; }
   .site-nav { order: 3; width: 100%; justify-content: space-between; gap: 10px; }
   .site-header-actions { order: 2; flex: 0 0 auto; min-width: 0; margin-left: 0; gap: 6px; }
-  .site-search { order: 1; width: auto; min-width: 70px; flex: 1 1 90px; gap: 5px; padding: 3px 4px 3px 9px; }
-  .site-search input { font-size: 11px; }
+  .site-search { order: 1; width: 36px; min-width: 36px; flex: 0 0 36px; gap: 5px; margin-left: auto; padding: 2px; transition: flex-grow .2s ease, flex-basis .2s ease, padding .2s ease; }
+  .site-search input { display: none; font-size: 11px; }
+  .site-search.is-open { width: auto; min-width: 62px; flex: 1 1 70px; margin-left: 0; padding: 3px 4px 3px 9px; }
+  .site-search.is-open input { display: block; }
   .site-search-submit { width: 28px; height: 28px; flex-basis: 28px; }
   .site-cart-button { width: 34px; height: 34px; }
-  .site-login-link { display: none; }
-  .site-signup-link { padding: 8px 12px; }
+  .site-login-link { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+  .site-login-link span { display: none; }
+  .site-signup-link { padding: 8px 10px; gap: 5px; }
 }
 
 @media (max-width: 380px) {
@@ -171,8 +180,14 @@
   .site-nav { gap: 6px; }
   .site-nav-link { font-size: 11px; }
   .site-cart-button { width: 34px; height: 34px; }
-  .site-signup-link { padding: 7px 9px; font-size: 11px; }
+  .site-signup-link { padding: 7px 8px; gap: 4px; font-size: 11px; }
   .site-header-inner { padding-inline: 12px; }
-  .site-search { padding-left: 7px; }
+  .site-search { padding: 2px; }
+  .site-search.is-open { padding-left: 7px; }
   .site-search input { font-size: 10px; }
+}
+
+@media (max-width: 350px) {
+  .site-signup-link { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+  .site-signup-link span { display: none; }
 }

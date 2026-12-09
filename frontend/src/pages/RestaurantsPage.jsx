@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal } from "lucide-react";
 import { RestaurantCard } from "../components/cards/Cards";
@@ -12,6 +12,7 @@ export default function RestaurantsPage() {
   const [cuisine, setCuisine] = useState("All");
   const [deliveryTime, setDeliveryTime] = useState("any");
   const [rating, setRating] = useState("any");
+  const [visibleCount, setVisibleCount] = useState(3);
 
   const filteredRestaurants = useMemo(() => RESTAURANTS.filter((restaurant) => {
     const matchesQuery = `${restaurant.name} ${restaurant.cuisine}`
@@ -22,6 +23,10 @@ export default function RestaurantsPage() {
     const matchesRating = rating === "any" || restaurant.rating >= Number(rating);
     return matchesQuery && matchesCuisine && matchesTime && matchesRating;
   }), [cuisine, deliveryTime, query, rating]);
+
+  useEffect(() => {
+    setVisibleCount(3);
+  }, [cuisine, deliveryTime, query, rating]);
 
   return (
     <main className="app-page">
@@ -72,11 +77,22 @@ export default function RestaurantsPage() {
       </div>
 
       {filteredRestaurants.length > 0 ? (
-        <div className="restaurant-grid">
-          {filteredRestaurants.map((restaurant) => (
-            <RestaurantCard key={restaurant.slug} restaurant={restaurant} />
-          ))}
-        </div>
+        <>
+          <div className="restaurant-grid">
+            {filteredRestaurants.slice(0, visibleCount).map((restaurant) => (
+              <RestaurantCard key={restaurant.slug} restaurant={restaurant} />
+            ))}
+          </div>
+          {visibleCount < filteredRestaurants.length && (
+            <button
+              className="button button-outline restaurant-load-more"
+              type="button"
+              onClick={() => setVisibleCount((count) => count + 3)}
+            >
+              Load more restaurants
+            </button>
+          )}
+        </>
       ) : (
         <div className="empty-state">
           <h2>No kitchens found</h2>
