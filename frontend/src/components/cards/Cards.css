@@ -1,0 +1,270 @@
+.meal-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #f0f0f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(17, 24, 39, 0.07);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.meal-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 50px rgba(17, 24, 39, 0.12);
+}
+
+.meal-media {
+  position: relative;
+  height: 175px;
+  overflow: hidden;
+  background: #f3f4f6;
+}
+
+.meal-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.meal-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.meal-preview:hover img { transform: scale(1.04); }
+
+.rating-pill {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.fav-btn {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.58);
+  color: #fff;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.fav-btn:hover { transform: scale(1.06); background: #ef4444; }
+.fav-btn.is-favorite { background: #ef4444; }
+.fav-btn.is-favorite svg { fill: currentColor; }
+
+.meal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px 18px 18px;
+}
+
+.meal-name {
+  margin: 0;
+  color: #141414;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.meal-name-button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.meal-name-button:hover { color: #65a30d; }
+
+.meal-restaurant {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 12.5px;
+}
+
+.meal-price {
+  margin: 10px 0 0;
+  color: #d97706;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.meal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px dashed #ececec;
+}
+
+.meal-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #374151;
+  font-size: 12px;
+}
+
+.add-btn {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #84cc16;
+  color: #1a2e05;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.add-btn:hover { transform: scale(1.08); background: #a3e635; }
+
+.restaurant-card {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #f0f0f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(17, 24, 39, 0.07);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.restaurant-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 50px rgba(17, 24, 39, 0.12);
+}
+
+.restaurant-banner {
+  position: relative;
+  height: 150px;
+  background: #f3f4f6;
+}
+
+.restaurant-banner > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.restaurant-logo {
+  position: absolute;
+  bottom: -22px;
+  left: 18px;
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #141414;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  color: #84cc16;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.restaurant-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 30px 18px 18px;
+}
+
+.restaurant-info { flex: 1; min-width: 0; }
+.restaurant-info h3 { margin: 0; color: #141414; font-size: 15px; font-weight: 800; }
+.restaurant-rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 5px 0 0;
+  color: #141414;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.restaurant-rating span { color: #6b7280; font-weight: 500; }
+.restaurant-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.chevron-btn {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid #ececec;
+  border-radius: 50%;
+  background: #fff;
+  color: #141414;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.restaurant-card:hover .chevron-btn {
+  transform: translateX(2px);
+  background: #eaf6d8;
+}
+
+@media (max-width: 900px) {
+  .meal-media { height: clamp(120px, 18vw, 160px); }
+  .meal-body { padding: 12px 14px 14px; }
+  .meal-name { font-size: 13px; }
+  .meal-restaurant { font-size: 11px; }
+  .meal-price { margin-top: 8px; font-size: 12px; }
+  .meal-foot { padding-top: 10px; }
+  .meal-time { font-size: 10px; }
+  .add-btn { width: 30px; height: 30px; }
+  .restaurant-banner { height: clamp(100px, 16vw, 145px); }
+  .restaurant-body { gap: 10px; padding: 30px 12px 12px; }
+  .restaurant-logo { left: 12px; width: 42px; height: 42px; bottom: -18px; font-size: 12px; }
+  .restaurant-info h3 { font-size: 12px; }
+  .restaurant-rating, .restaurant-time { gap: 4px; margin-top: 4px; font-size: 10px; }
+  .chevron-btn { width: 30px; height: 30px; }
+}
+
+@media (max-width: 600px) {
+  .meal-media { height: 140px; }
+  .meal-body { padding: 12px; }
+  .meal-name { font-size: 12px; }
+  .meal-restaurant, .meal-time { font-size: 10px; }
+  .meal-price { font-size: 12px; }
+  .restaurant-banner { height: 120px; }
+  .restaurant-body { gap: 10px; padding: 30px 12px 12px; }
+  .restaurant-logo { width: 42px; height: 42px; bottom: -18px; }
+  .restaurant-info h3 { font-size: 13px; }
+  .restaurant-rating, .restaurant-time { font-size: 10px; }
+}

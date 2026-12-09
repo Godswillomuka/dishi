@@ -1,10 +1,51 @@
-import Home from "./pages/Home";
+import { BrowserRouter, Outlet, Route, Routes } from "react-router-dom";
+import CartDrawer from "./components/CartDrawer";
 import Footer from "./components/Footer";
+import MealDetailModal from "./components/MealDetailModal";
+import SiteHeader from "./components/SiteHeader";
+import ToastViewport from "./components/ToastViewport";
+import { ShoppingProvider } from "./context/ShoppingContext";
+import Home from "./pages/Home";
+import AuthPage from "./pages/AuthPage";
+import CheckoutPage from "./pages/CheckoutPage";
+import MenuPage from "./pages/MenuPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import OrderTrackingPage from "./pages/OrderTrackingPage";
+import RestaurantDetailPage from "./pages/RestaurantDetailPage";
+import RestaurantsPage from "./pages/RestaurantsPage";
+import "./App.css";
+
+function AppLayout() {
+  return (
+    <div className="app-shell">
+      <SiteHeader />
+      <Outlet />
+      <Footer />
+      <CartDrawer />
+      <MealDetailModal />
+      <ToastViewport />
+    </div>
+  );
+}
+
 export default function App() {
   return (
-    <div className="app">
-      <Home />
-      <Footer />
-    </div>
+    <BrowserRouter>
+      <ShoppingProvider>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route index element={<Home />} />
+            <Route path="restaurants" element={<RestaurantsPage />} />
+            <Route path="restaurants/:slug" element={<RestaurantDetailPage />} />
+            <Route path="menu" element={<MenuPage />} />
+            <Route path="checkout" element={<CheckoutPage />} />
+            <Route path="orders/:id" element={<OrderTrackingPage />} />
+            <Route path="login" element={<AuthPage />} />
+            <Route path="signup" element={<AuthPage mode="signup" />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </ShoppingProvider>
+    </BrowserRouter>
   );
 }

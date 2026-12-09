@@ -1,0 +1,159 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Check, MapPin, Wallet } from "lucide-react";
+import { useShopping } from "../context/ShoppingContext";
+import { formatCurrency } from "../utils/formatCurrency";
+
+function itemPrice(item) {
+  return item.meal.price + item.extras.reduce((total, extra) => total + extra.price, 0);
+}
+
+export default function CheckoutPage() {
+  const navigate = useNavigate();
+  const { clearCart, items, notify } = useShopping();
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [payment, setPayment] = useState("mpesa");
+
+  const subtotal = items.reduce((total, item) => total + itemPrice(item) * item.quantity, 0);
+  const deliveryFee = subtotal === 0 || subtotal >= 1500 ? 0 : 150;
+
+  function submitOrder(event) {
+    event.preventDefault();
+    if (items.length === 0) {
+      notify("Add a meal to your bag before checking out");
+      return;
+    }
+
+    const orderId = `DSH-${Date.now().toString().slice(-6)}`;
+    const order = {
+      id: orderId,
+      items,
+      subtotal,
+      deliveryFee,
+      address,
+      phone,
+      instructions,
+      payment,
+      placedAt: new Date().toISOString(),
+    };
+    clearCart();
+    navigate(`/orders/${orderId}`, { state: order });
+  }
+
+  if (items.length === 0) {
+    return (
+      <main className="app-page">
+        <div className="empty-state checkout-empty">
+          <span className="checkout-empty-icon"><Wallet size={28} /></span>
+          <h1>Your bag is empty</h1>
+          <p>Pick something delicious before heading to checkout.</p>
+          <Link className="button button-primary" to="/menu">Explore the menu</Link>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="app-page checkout-page">
+      <section className="page-heading checkout-heading">
+        <p className="eyebrow">One last step</p>
+        <h1>Checkout</h1>
+        <p>Your next great meal is almost at your door.</p>
+      </section>
+
+      <form className="checkout-layout" onSubmit={submitOrder}>
+        <div className="checkout-form-column">
+          <section className="checkout-panel">
+            <div className="panel-heading">
+              <span className="panel-icon"><MapPin size={18} /></span>
+              <div><h2>Delivery details</h2><p>Where should we bring your order?</p></div>
+            </div>
+            <label className="form-field">
+              Delivery address
+              <input
+                autoComplete="street-address"
+                onChange={(event) => setAddress(event.target.value)}
+                placeholder="Street, building and apartment"
+                required
+                value={address}
+              />
+            </label>
+            <label className="form-field">
+              Phone number
+              <input
+                autoComplete="tel"
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="+254 7XX XXX XXX"
+                required
+                type="tel"
+                value={phone}
+              />
+            </label>
+            <label className="form-field">
+              Delivery instructions <span className="optional-label">Optional</span>
+              <textarea
+                onChange={(event) => setInstructions(event.target.value)}
+                placeholder="Gate code, landmark, or how to find you"
+                value={instructions}
+              />
+            </label>
+          </section>
+
+          <section className="checkout-panel">
+            <div className="panel-heading">
+              <span className="panel-icon"><Wallet size={18} /></span>
+              <div><h2>Payment method</h2><p>Choose how you’d like to pay.</p></div>
+            </div>
+            <div className="payment-options">
+              {[
+                { id: "mpesa", title: "M-Pesa STK Push", description: "We’ll send a payment prompt to your phone." },
+                { id: "card", title: "Card", description: "Visa or Mastercard." },
+                { id: "cash", title: "Cash on Delivery", description: "Pay your rider when your order arrives." },
+              ].map((option) => (
+                <label className={`payment-option${payment === option.id ? " selected" : ""}`} key={option.id}>
+                  <input
+                    checked={payment === option.id}
+                    name="payment"
+                    onChange={() => setPayment(option.id)}
+                    type="radio"
+                    value={option.id}
+                  />
+                  <span className="payment-radio" />
+                  <span><strong>{option.title}</strong><small>{option.description}</small></span>
+                  {payment === option.id && <Check size={17} className="payment-check" />}
+                </label>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <aside className="order-summary checkout-panel">
+          <div className="panel-heading">
+            <span className="panel-icon"><Wallet size={18} /></span>
+            <div><h2>Your order</h2><p>{items.reduce((count, item) => count + item.quantity, 0)} items</p></div>
+          </div>
+          <div className="checkout-order-items">
+            {items.map((item) => (
+              <div className="checkout-order-line" key={item.key}>
+                <img src={item.meal.image} alt="" />
+                <div><strong>{item.quantity} × {item.meal.name}</strong><small>{item.meal.restaurant}</small></div>
+                <span>{formatCurrency(itemPrice(item) * item.quantity)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="summary-totals">
+            <p><span>Subtotal</span><strong>{formatCurrency(subtotal)}</strong></p>
+            <p><span>Delivery fee</span><strong>{deliveryFee ? formatCurrency(deliveryFee) : "Free"}</strong></p>
+            <p className="summary-grand-total"><span>Total</span><strong>{formatCurrency(subtotal + deliveryFee)}</strong></p>
+          </div>
+          <button className="button button-primary place-order-button" type="submit">
+            Place order · {formatCurrency(subtotal + deliveryFee)}
+          </button>
+          <p className="secure-checkout-note">Secure checkout · Demo payment flow</p>
+        </aside>
+      </form>
+    </main>
+  );
+}
