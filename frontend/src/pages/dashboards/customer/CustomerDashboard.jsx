@@ -15,15 +15,16 @@ import {
   Smartphone,
   Wallet,
 } from "lucide-react";
-import { useShopping } from "../context/useShopping";
-import { MealCard } from "../components/cards/Cards";
-import { MEALS } from "../data/catalog";
-import { formatCurrency } from "../utils/formatCurrency";
-import { normalizePhoneNumber } from "../utils/normalizePhoneNumber";
+import { useShopping } from "../../../context/useShopping";
+import { MealCard } from "../../../components/cards/Cards";
+import { MEALS } from "../../../data/catalog";
+import { formatCurrency } from "../../../utils/formatCurrency";
+import { normalizePhoneNumber } from "../../../utils/normalizePhoneNumber";
+import "./CustomerDashboard.css";
 
 const TOP_UP_AMOUNTS = [500, 1000, 2000];
 
-export default function AccountPage() {
+export default function CustomerDashboard() {
   const {
     account,
     addWalletFunds,

@@ -10,10 +10,10 @@ import ToastViewport from "./components/ToastViewport";
 import { ShoppingProvider } from "./context/ShoppingContext";
 import { useShopping } from "./context/useShopping";
 import Home from "./pages/Home";
-import AccountPage from "./pages/AccountPage";
 import AuthPage from "./pages/AuthPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import DealsPage from "./pages/DealsPage";
+import CustomerDashboard from "./pages/dashboards/customer/CustomerDashboard";
 import MenuPage from "./pages/MenuPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import OrdersPage from "./pages/OrdersPage";
@@ -119,7 +119,7 @@ export default function App() {
             <Route path="menu" element={<MenuPage />} />
             <Route path="deals" element={<DealsPage />} />
             <Route element={<RequireAccount />}>
-              <Route path="account" element={<AccountPage />} />
+              <Route path="account" element={<CustomerDashboard />} />
               <Route element={<RequireVerifiedEmail />}>
                 <Route path="orders" element={<OrdersPage />} />
                 <Route path="orders/:id" element={<OrderTrackingPage />} />
