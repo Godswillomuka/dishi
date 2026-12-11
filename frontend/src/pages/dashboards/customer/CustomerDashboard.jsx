@@ -123,7 +123,7 @@ export default function CustomerDashboard() {
     if (!verifyDemoEmail()) return;
     notify("Email marked verified in this demo. No email was sent.");
     const destination = location.state?.from?.pathname;
-    if (destination) navigate(destination, { replace: true });
+    navigate(destination ?? "/", { replace: true });
   }
 
   function confirmEmailChange() {

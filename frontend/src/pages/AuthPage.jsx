@@ -88,7 +88,10 @@ export default function AuthPage({ mode = "login" }) {
     notify(isSignup
       ? "Demo account created. No verification email was sent; confirm your email from the dashboard."
       : "Signed in to your local demo account. Passwords are not checked.");
-    navigate(location.state?.from?.pathname ?? "/account", { replace: true });
+    const destination = isSignup
+      ? "/account"
+      : location.state?.from?.pathname ?? "/account";
+    navigate(destination, { replace: true });
   }
 
   function checkPasswordReset(event) {
