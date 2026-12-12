@@ -177,7 +177,7 @@ function RestaurantDashboard() {
           Dishi<span>.</span>
         </Link>
         <div className="rd-restaurant-switcher">
-          <span className="rd-restaurant-mark">GK</span>
+          <span className="rd-restaurant-mark"><img alt="" src={popularItems[0].image} /></span>
           <span><strong>Green Kitchen</strong><small>Restaurant workspace</small></span>
           <ChevronDown size={15} aria-hidden="true" />
         </div>
@@ -197,6 +197,7 @@ function RestaurantDashboard() {
           ))}
         </nav>
         <div className="rd-sidebar-support">
+          <img alt="" className="rd-support-image" src={popularItems[1].image} />
           <span className="rd-support-kicker">SUPPORT</span>
           <strong>Need a hand?</strong>
           <p>Our restaurant partner team is here to help.</p>
@@ -207,7 +208,7 @@ function RestaurantDashboard() {
 
       <div className="rd-main">
         <header className="rd-topbar">
-          <p>Welcome back, here’s what’s happening today.</p>
+          <p>Welcome back, Amina! Here’s what’s happening today.</p>
           <div className="rd-topbar-actions">
             <label className="rd-search">
               <Search size={15} aria-hidden="true" />
@@ -265,6 +266,55 @@ function RestaurantDashboard() {
             <RestaurantStat label="Reservations today" value="2" note="12 upcoming guests" icon={CalendarDays} tone="purple" target="restaurant-reservations" />
           </section>
 
+          <section className="rd-panel rd-menu-workspace" id="restaurant-menu">
+            <SectionTitle
+              title="Menu & quick order"
+              description="Pick a guest favourite to start an in-house order"
+              action={<button className="rd-button rd-button-light" onClick={() => { setSelectedCategory("All menu"); setSearch(""); }} type="button"><SlidersHorizontal size={14} /> Reset filters</button>}
+            />
+            <div className="rd-menu-categories" aria-label="Menu categories">
+              {categories.map((category) => (
+                <button aria-pressed={selectedCategory === category} className={selectedCategory === category ? "selected" : ""} key={category} onClick={() => setSelectedCategory(category)} type="button">
+                  {category}<small>{category === "All menu" ? MEALS.filter((meal) => meal.restaurantSlug === "green-kitchen").length : MEALS.filter((meal) => meal.restaurantSlug === "green-kitchen" && meal.category === category).length}</small>
+                </button>
+              ))}
+            </div>
+            <div className="rd-menu-layout">
+              <div className="rd-menu-grid">
+                {menuItems.map((meal) => {
+                  const inCart = cart.find((item) => item.meal.id === meal.id)?.quantity ?? 0;
+                  return (
+                    <article className="rd-menu-item" key={meal.id}>
+                      <div className="rd-menu-image"><img alt={meal.name} loading="lazy" src={meal.image} /><span>{meal.category}</span></div>
+                      <div className="rd-menu-item-content">
+                        <div><h3>{meal.name}</h3><p>{meal.description}</p></div>
+                        <div className="rd-menu-item-bottom"><strong>{formatCurrency(meal.price)}</strong><button aria-label={`Add ${meal.name} to order`} onClick={() => changeQuantity(meal, 1)} type="button"><Plus size={15} /> Add</button></div>
+                        {inCart > 0 && <span className="rd-menu-in-cart">{inCart} in current order</span>}
+                      </div>
+                    </article>
+                  );
+                })}
+                {menuItems.length === 0 && <p className="rd-empty-menu">No menu items match this category or search.</p>}
+              </div>
+              <aside aria-label="Current order" className="rd-current-order">
+                <div className="rd-current-order-heading"><div><span className="rd-current-order-icon"><ShoppingBag size={15} /></span><span><strong>Current order</strong><small>{cartCount} items</small></span></div><button aria-label="Clear order" onClick={() => setCart([])} type="button"><X size={14} /></button></div>
+                {cart.length > 0 ? (
+                  <div className="rd-current-order-items">
+                    {cart.map(({ meal, quantity }) => (
+                      <div className="rd-current-order-item" key={meal.id}>
+                        <span><strong>{meal.name}</strong><small>{formatCurrency(meal.price)} each</small></span>
+                        <div><button aria-label={`Remove one ${meal.name}`} onClick={() => changeQuantity(meal, -1)} type="button"><Minus size={12} /></button><b>{quantity}</b><button aria-label={`Add one ${meal.name}`} onClick={() => changeQuantity(meal, 1)} type="button"><Plus size={12} /></button></div>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="rd-order-empty">Choose menu items to start an order.</p>}
+                <div className="rd-order-total"><span>Subtotal</span><strong>{formatCurrency(cartTotal)}</strong></div>
+                <button className="rd-send-order" disabled={cart.length === 0} onClick={sendOrderToKitchen} type="button"><Check size={15} /> Send to kitchen</button>
+                <p className="rd-order-footnote">In-house order preview · No payment is processed</p>
+              </aside>
+            </div>
+          </section>
+
           <div className="rd-main-grid">
             <section className="rd-panel rd-revenue-panel" id="restaurant-reports">
               <SectionTitle
@@ -276,7 +326,7 @@ function RestaurantDashboard() {
               <div aria-label={`Revenue chart for ${selectedPeriod}`} className="rd-chart">
                 <div className="rd-chart-y-labels"><span>80K</span><span>60K</span><span>40K</span><span>20K</span><span>0</span></div>
                 <svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 700 210">
-                  <defs><linearGradient id="rd-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#79bd38" stopOpacity=".17" /><stop offset="1" stopColor="#79bd38" stopOpacity="0" /></linearGradient></defs>
+                  <defs><linearGradient id="rd-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#287cf3" stopOpacity=".17" /><stop offset="1" stopColor="#287cf3" stopOpacity="0" /></linearGradient></defs>
                   <path className="rd-chart-gridline" d="M0 15H700 M0 58H700 M0 101H700 M0 144H700 M0 187H700" />
                   <path className="rd-chart-area" d="M0 135 L35 111 L70 126 L105 78 L140 96 L175 72 L210 106 L245 66 L280 83 L315 48 L350 87 L385 62 L420 95 L455 52 L490 75 L525 42 L560 69 L595 33 L630 58 L665 25 L700 47 V187 H0 Z" />
                   <path className="rd-chart-line rd-chart-line-previous" d="M0 154 L35 143 L70 148 L105 135 L140 139 L175 126 L210 141 L245 130 L280 137 L315 119 L350 133 L385 125 L420 140 L455 126 L490 131 L525 116 L560 128 L595 108 L630 120 L665 102 L700 111" />
@@ -351,7 +401,7 @@ function RestaurantDashboard() {
               <div className="rd-popular-list">
                 {popularItems.map((item) => (
                   <div className="rd-popular-item" key={item.name}>
-                    <img alt="" src={item.image} />
+                    <img alt={item.name} loading="lazy" src={item.image} />
                     <span><strong>{item.name}</strong><small>{item.orders} orders</small></span>
                     <b className={item.change < 0 ? "negative" : ""}>{item.change < 0 ? <ArrowDownRight size={13} /> : <ArrowUpRight size={13} />}{Math.abs(item.change)}%</b>
                   </div>
@@ -380,55 +430,6 @@ function RestaurantDashboard() {
               </div>
             </section>
           </div>
-
-          <section className="rd-panel rd-menu-workspace" id="restaurant-menu">
-            <SectionTitle
-              title="Menu & quick order"
-              description="Browse your menu and add items to an in-house order"
-              action={<button className="rd-button rd-button-light" onClick={() => { setSelectedCategory("All menu"); setSearch(""); }} type="button"><SlidersHorizontal size={14} /> Reset filters</button>}
-            />
-            <div className="rd-menu-categories" aria-label="Menu categories">
-              {categories.map((category) => (
-                <button aria-pressed={selectedCategory === category} className={selectedCategory === category ? "selected" : ""} key={category} onClick={() => setSelectedCategory(category)} type="button">
-                  {category}<small>{category === "All menu" ? MEALS.filter((meal) => meal.restaurantSlug === "green-kitchen").length : MEALS.filter((meal) => meal.restaurantSlug === "green-kitchen" && meal.category === category).length}</small>
-                </button>
-              ))}
-            </div>
-            <div className="rd-menu-layout">
-              <div className="rd-menu-grid">
-                {menuItems.map((meal) => {
-                  const inCart = cart.find((item) => item.meal.id === meal.id)?.quantity ?? 0;
-                  return (
-                    <article className="rd-menu-item" key={meal.id}>
-                      <div className="rd-menu-image"><img alt="" src={meal.image} /><span>{meal.category}</span></div>
-                      <div className="rd-menu-item-content">
-                        <div><h3>{meal.name}</h3><p>{meal.description}</p></div>
-                        <div className="rd-menu-item-bottom"><strong>{formatCurrency(meal.price)}</strong><button aria-label={`Add ${meal.name} to order`} onClick={() => changeQuantity(meal, 1)} type="button"><Plus size={15} /> Add</button></div>
-                        {inCart > 0 && <span className="rd-menu-in-cart">{inCart} in current order</span>}
-                      </div>
-                    </article>
-                  );
-                })}
-                {menuItems.length === 0 && <p className="rd-empty-menu">No menu items match this category or search.</p>}
-              </div>
-              <aside aria-label="Current order" className="rd-current-order">
-                <div className="rd-current-order-heading"><div><span className="rd-current-order-icon"><ShoppingBag size={15} /></span><span><strong>Current order</strong><small>{cartCount} items</small></span></div><button aria-label="Clear order" onClick={() => setCart([])} type="button"><X size={14} /></button></div>
-                {cart.length > 0 ? (
-                  <div className="rd-current-order-items">
-                    {cart.map(({ meal, quantity }) => (
-                      <div className="rd-current-order-item" key={meal.id}>
-                        <span><strong>{meal.name}</strong><small>{formatCurrency(meal.price)} each</small></span>
-                        <div><button aria-label={`Remove one ${meal.name}`} onClick={() => changeQuantity(meal, -1)} type="button"><Minus size={12} /></button><b>{quantity}</b><button aria-label={`Add one ${meal.name}`} onClick={() => changeQuantity(meal, 1)} type="button"><Plus size={12} /></button></div>
-                      </div>
-                    ))}
-                  </div>
-                ) : <p className="rd-order-empty">Choose menu items to start an order.</p>}
-                <div className="rd-order-total"><span>Subtotal</span><strong>{formatCurrency(cartTotal)}</strong></div>
-                <button className="rd-send-order" disabled={cart.length === 0} onClick={sendOrderToKitchen} type="button"><Check size={15} /> Send to kitchen</button>
-                <p className="rd-order-footnote">In-house order preview · No payment is processed</p>
-              </aside>
-            </div>
-          </section>
 
           <div className="rd-lower-grid rd-final-panels">
             <section className="rd-panel rd-inventory-panel" id="restaurant-inventory">

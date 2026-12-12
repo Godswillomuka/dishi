@@ -1,4 +1,4 @@
-import React from "react";
+// import React from "react";
 
 function RestaurantHeader({ restaurant }) {
   return (
