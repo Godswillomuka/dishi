@@ -14,6 +14,7 @@ import AuthPage from "./pages/AuthPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import DealsPage from "./pages/DealsPage";
 import CustomerDashboard from "./pages/dashboards/customer/CustomerDashboard";
+import RestaurantDashboard from "./pages/dashboards/restaurant/RestaurantDashboard";
 import MenuPage from "./pages/MenuPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import OrdersPage from "./pages/OrdersPage";
@@ -112,6 +113,7 @@ export default function App() {
             <Route path="login" element={<AuthPage />} />
             <Route path="signup" element={<AuthPage mode="signup" />} />
           </Route>
+          <Route path="restaurant-dashboard" element={<RestaurantDashboard />} />
           <Route element={<AppLayout />}>
             <Route index element={<Home />} />
             <Route path="restaurants" element={<RestaurantsPage />} />
