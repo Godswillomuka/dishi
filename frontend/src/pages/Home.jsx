@@ -104,8 +104,6 @@ export default function Home() {
     <main className="home-page">
       <section className="hero" id="home">
         <div className="hero-copy">
-          {/* <span className="hero-badge">🛵 Fast Delivery Across Kenya &amp; Beyond</span> */}
-
           <h1 className="hero-title">
             Delicious Food.
             <br />
