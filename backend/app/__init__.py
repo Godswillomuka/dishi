@@ -15,21 +15,46 @@ def create_app():
     app.config.from_object(Config)
 
     if not app.config.get("SQLALCHEMY_DATABASE_URI"):
-        raise RuntimeError("DATABASE_URL is missing from the project root .env.local")
+        raise RuntimeError(
+            "DATABASE_URL is missing from the project root .env.local"
+        )
 
+    # SQLAlchemy connection pool configuration
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+        "pool_size": 5,
+        "max_overflow": 2,
+        "pool_timeout": 30,
+    }
+
+    # Initialize database
     db.init_app(app)
 
     from app.models import User
 
+    # Initialize extensions
     migrate.init_app(app, db)
     jwt.init_app(app)
 
+    # Configure CORS
     cors.init_app(
         app,
-        resources={r"/api/*": {"origins": ["http://localhost:5173"]}}
+        resources={
+            r"/api/*": {
+                "origins": [
+                    "http://localhost:5173",
+                    "http://127.0.0.1:5173",
+                ]
+            }
+        },
     )
 
+    # Register routes
     from app.routes.health import health_bp
+    from app.routes.auth import auth_bp
+
     app.register_blueprint(health_bp, url_prefix="/api")
+    app.register_blueprint(auth_bp, url_prefix="/api/auth")
 
     return app

@@ -7,6 +7,7 @@ import {
 } from "react";
 import { normalizePhoneNumber } from "../utils/normalizePhoneNumber";
 import { ShoppingContext } from "./shoppingContext";
+import { registerUser, loginUser, getCurrentUser } from "../services/api";
 
 const DEMO_ACCOUNTS_KEY = "dishi-demo-accounts";
 const DEMO_SESSION_KEY = "dishi-demo-session";
@@ -225,6 +226,31 @@ function withNotification(account, message) {
   };
 }
 
+function mapBackendUser(user, existingAccount = {}) {
+  const phone = user.phone || "";
+  const isKenyanPhone = phone.startsWith("+254");
+
+  return {
+    ...existingAccount,
+    identity: user.email,
+    username: user.username,
+    displayName: user.username,
+    email: user.email,
+    phoneCountryCode: isKenyanPhone ? "+254" : "",
+    phoneNumber: isKenyanPhone ? phone.slice(4) : phone,
+    role: user.role,
+    emailVerified: false,
+    avatar: existingAccount.avatar || "",
+    favorites: existingAccount.favorites || [],
+    walletBalance: existingAccount.walletBalance || 0,
+    walletTransactions: existingAccount.walletTransactions || [],
+    orders: existingAccount.orders || [],
+    notifications: existingAccount.notifications || [],
+    notificationsReadAt: existingAccount.notificationsReadAt || null,
+    reviewedOrderIds: existingAccount.reviewedOrderIds || [],
+  };
+}
+
 export function ShoppingProvider({ children }) {
   const [initialDemoState] = useState(loadDemoState);
   const [items, setItems] = useState(initialDemoState.cart);
@@ -234,14 +260,22 @@ export function ShoppingProvider({ children }) {
   const reviewsLoadFailed = useRef(initialDemoState.reviewsLoadFailed);
   const cartLoadFailed = useRef(initialDemoState.cartLoadFailed);
   const [activeIdentity, setActiveIdentity] = useState(initialDemoState.activeIdentity);
+  const [authToken, setAuthToken] = useState(() => window.sessionStorage.getItem("dishi-access-token") || "");
+  const [backendUser, setBackendUser] = useState(null);
   const [signOutRedirectPending, setSignOutRedirectPending] = useState(false);
   const [isCartOpen, setCartOpen] = useState(false);
   const [activeMeal, setActiveMeal] = useState(null);
   const [toastMessage, setToastMessage] = useState(initialDemoState.storageWarning);
   const [lastOrder, setLastOrder] = useState(null);
   const toastTimer = useRef(null);
-  const account = accounts[activeIdentity] ?? null;
-  const isAuthenticated = Boolean(account);
+  const account = backendUser
+  ? mapBackendUser(
+      backendUser,
+      accounts[backendUser.email?.toLowerCase()] ?? {},
+    )
+  : accounts[activeIdentity] ?? null;
+
+  const isAuthenticated = Boolean(backendUser || account);
   const favorites = useMemo(
     () => new Set(account?.favorites ?? []),
     [account?.favorites],
@@ -377,6 +411,95 @@ export function ShoppingProvider({ children }) {
     setActiveIdentity(identity);
   }, []);
 
+  const activateBackendSession = useCallback((user, token) => {
+  const identity = user.email.trim().toLowerCase();
+  const existingAccount = accountsRef.current[identity] ?? {};
+  const mappedAccount = mapBackendUser(user, existingAccount);
+
+  updateAccounts((currentAccounts) => ({
+    ...currentAccounts,
+    [identity]: mappedAccount,
+  }));
+
+  window.sessionStorage.setItem("dishi-access-token", token);
+  setAuthToken(token);
+  setBackendUser(user);
+  setActiveSession(identity);
+
+  }, [setActiveSession, updateAccounts]);
+
+
+  useEffect(() => {
+  if (!authToken) return undefined;
+
+  let cancelled = false;
+
+  getCurrentUser(authToken)
+    .then(({ user }) => {
+      if (!cancelled) {
+        activateBackendSession(user, authToken);
+      }
+    })
+    .catch(() => {
+      if (cancelled) return;
+
+      window.sessionStorage.removeItem("dishi-access-token");
+      setAuthToken("");
+      setBackendUser(null);
+      setActiveSession("");
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [authToken, activateBackendSession, setActiveSession]);
+
+  const registerWithBackend = useCallback(async ({
+  username,
+  email,
+  phone,
+  password,
+}) => {
+  try {
+    const response = await registerUser({
+      username,
+      email,
+      phone,
+      password,
+    });
+
+    activateBackendSession(response.user, response.access_token);
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message || "Registration failed.",
+    };
+  }
+}, [activateBackendSession]);
+
+const loginWithBackend = useCallback(async ({
+  identity,
+  password,
+}) => {
+  try {
+    const response = await loginUser({
+      identity,
+      password,
+    });
+
+    activateBackendSession(response.user, response.access_token);
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      message: error.message || "Login failed.",
+    };
+  }
+}, [activateBackendSession]);
+
   const createDemoAccount = useCallback((identity, username, phoneCountryCode, phoneNumber) => {
     const currentAccounts = accountsRef.current;
     const normalizedIdentity = identity.trim().toLowerCase().replace(/\s+/g, "");
@@ -454,10 +577,15 @@ export function ShoppingProvider({ children }) {
     return true;
   }, [setActiveSession, updateAccounts]);
 
-  const signOutDemoAccount = useCallback(() => {
-    setSignOutRedirectPending(true);
-    setActiveSession("");
-  }, [setActiveSession]);
+const signOutDemoAccount = useCallback(() => {
+  setSignOutRedirectPending(true);
+
+  window.sessionStorage.removeItem("dishi-access-token");
+
+  setAuthToken("");
+  setBackendUser(null);
+  setActiveSession("");
+}, [setActiveSession]);
   const clearSignOutRedirect = useCallback(() => setSignOutRedirectPending(false), []);
 
   const updateDemoProfile = useCallback(({
@@ -861,6 +989,8 @@ export function ShoppingProvider({ children }) {
         recordOrder,
         addReview,
         dismissOrderReview,
+        registerWithBackend,
+        loginWithBackend,
         createDemoAccount,
         signInDemoAccount,
         hasDemoAccountForEmail,
