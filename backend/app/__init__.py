@@ -5,11 +5,9 @@ from pathlib import Path
 
 
 def create_app():
-    # Load environment variables first
     project_root = Path(__file__).resolve().parents[2]
     load_dotenv(project_root / ".env.local")
 
-    # Import Config only after loading environment variables
     from app.config import Config
     from app.extensions import db, migrate, jwt, cors
 
@@ -20,6 +18,9 @@ def create_app():
         raise RuntimeError("DATABASE_URL is missing from the project root .env.local")
 
     db.init_app(app)
+
+    from app.models import User
+
     migrate.init_app(app, db)
     jwt.init_app(app)
 
