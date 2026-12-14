@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from werkzeug.security import generate_password_hash, check_password_hash
+
 from app.extensions import db
 
 
@@ -9,13 +10,40 @@ class User(db.Model):
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(24), unique=True, nullable=False, index=True)
-    email = db.Column(db.String(255), unique=True, nullable=False, index=True)
-    phone = db.Column(db.String(20), unique=True, nullable=True)
+
+    username = db.Column(
+        db.String(24),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    email = db.Column(
+        db.String(255),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    phone = db.Column(
+        db.String(20),
+        unique=True,
+        nullable=True
+    )
+
     password_hash = db.Column(db.String(255), nullable=False)
 
-    role = db.Column(db.String(30), nullable=False, default="customer")
-    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    role = db.Column(
+        db.String(30),
+        nullable=False,
+        default="customer"
+    )
+
+    is_active = db.Column(
+        db.Boolean,
+        default=True,
+        nullable=False
+    )
 
     created_at = db.Column(
         db.DateTime(timezone=True),
@@ -44,7 +72,8 @@ class User(db.Model):
             "phone": self.phone,
             "role": self.role,
             "is_active": self.is_active,
-            "created_at": self.created_at.isoformat()
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat()
         }
 
     def __repr__(self):
