@@ -13,7 +13,7 @@ class Config:
     if IS_PRODUCTION and not JWT_SECRET_KEY:
         raise RuntimeError("JWT_SECRET_KEY must be configured in production.")
 
-    # Development-only fallbacks. Production must use environment secrets.
+   
     SECRET_KEY = SECRET_KEY or "dev-only-change-this"
     JWT_SECRET_KEY = JWT_SECRET_KEY or "dev-only-change-this-too"
 
