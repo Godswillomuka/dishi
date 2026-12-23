@@ -7,13 +7,14 @@ from app.extensions import db
 health_bp = Blueprint("health", __name__)
 
 
-@health_bp.get("/health")
+@health_bp.get("/")
 def health():
     try:
         db.session.execute(text("SELECT 1"))
         return jsonify({
             "status": "healthy",
-            "database": "connected"
+            "database": "connected",
+            "message": "Dishi API is running!"
         }), 200
 
     except Exception:
@@ -21,4 +22,4 @@ def health():
         return jsonify({
             "status": "unhealthy",
             "database": "disconnected"
-        }), 503
+        }), 500
