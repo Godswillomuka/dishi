@@ -298,7 +298,7 @@ export default function CustomerDashboard() {
                 </span>
               </label>
               {profileError && <p className="account-profile-error" role="alert">{profileError}</p>}
-              <small>Email changes require confirmation. This demo does not send an email.</small>
+              <small>Email changes require confirmation. </small>
               <div className="account-profile-actions">
                 <button
                   className="button button-outline"
